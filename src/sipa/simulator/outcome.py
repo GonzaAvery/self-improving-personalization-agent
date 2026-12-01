@@ -167,7 +167,7 @@ def mix_toward(state: Latent, setpoint: Latent) -> Latent:
 
 
 @dataclass(frozen=True)
-class StepInfo:
+class DayOutcome:
     start_score: float
     end_score: float
     adhered: bool
@@ -247,10 +247,10 @@ def step(
     seed: int,
     user_index: int,
     day: int,
-) -> tuple[Latent, StepInfo]:
+) -> tuple[Latent, DayOutcome]:
     """Advance one day. `action_id is None` is the no-recommendation transition."""
     start = recovery_score(latent)
-    nxt = mix_toward(latent, setpoint)
+    advanced = mix_toward(latent, setpoint)
     adhered = False
     if action_id is not None:
         if action_id not in ACTION_IDS:
@@ -259,15 +259,15 @@ def step(
         probability = adherence_probability(adherence_trait, obs, action_id)
         adhered = coin < probability
         scale = 1.0 if adhered else PARTIAL_ADHERENCE_SCALE
-        apply_impulse(nxt, action_id, scale)
-    _clamp_latent(nxt)
-    end = recovery_score(nxt)
-    info = StepInfo(
+        apply_impulse(advanced, action_id, scale)
+    _clamp_latent(advanced)
+    end = recovery_score(advanced)
+    outcome = DayOutcome(
         start_score=start,
         end_score=end,
         adhered=adhered,
-        energy_next=_energy(nxt, seed, user_index, day + 10_000),
-        soreness_next=min(10.0, max(0.0, nxt.soreness)),
-        sleep_hours_next=min(9.5, max(3.5, 8.0 - 1.45 * nxt.sleep_debt)),
+        energy_next=_energy(advanced, seed, user_index, day + 10_000),
+        soreness_next=min(10.0, max(0.0, advanced.soreness)),
+        sleep_hours_next=min(9.5, max(3.5, 8.0 - 1.45 * advanced.sleep_debt)),
     )
-    return nxt, info
+    return advanced, outcome

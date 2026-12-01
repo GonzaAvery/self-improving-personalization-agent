@@ -29,8 +29,8 @@ def test_recall_never_returns_today_or_the_future() -> None:
         store.add(_record(day, "easy_walk"))
     recalled = store.recall("u0000", "easy walk", k=10, before_day=4, mode="recency")
     assert recalled
-    assert all(item.day < 4 for item in recalled)
-    assert [item.day for item in recalled] == [3, 2, 1, 0]
+    assert all(memory.day < 4 for memory in recalled)
+    assert [memory.day for memory in recalled] == [3, 2, 1, 0]
 
 
 def test_sqlite_matches_memory_on_recency_and_blocks_the_future() -> None:
@@ -42,11 +42,11 @@ def test_sqlite_matches_memory_on_recency_and_blocks_the_future() -> None:
         sqlite.add(row)
     left = memory.recall("u0000", "hiit energy", k=2, before_day=2, mode="recency")
     right = sqlite.recall("u0000", "hiit energy", k=2, before_day=2, mode="recency")
-    assert [(item.day, item.action_id) for item in left] == [
-        (item.day, item.action_id) for item in right
+    assert [(memory.day, memory.action_id) for memory in left] == [
+        (memory.day, memory.action_id) for memory in right
     ]
     hybrid = sqlite.recall("u0000", "hiit low energy", k=2, before_day=2, mode="hybrid")
-    assert all(item.day < 2 for item in hybrid)
+    assert all(memory.day < 2 for memory in hybrid)
     sqlite.close()
 
 

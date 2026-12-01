@@ -62,7 +62,7 @@ class ExperimentLog:
         )
         self._conn.commit()
 
-    def add_decision(self, run_id: str, payload: dict[str, Any]) -> None:
+    def add_decision(self, run_id: str, change: dict[str, Any]) -> None:
         self._conn.execute(
             """
             INSERT INTO decisions (run_id, generation, candidate_id, decision, payload_json)
@@ -70,10 +70,10 @@ class ExperimentLog:
             """,
             (
                 run_id,
-                int(payload["generation"]),
-                str(payload["candidate_id"]),
-                str(payload["decision"]),
-                json.dumps(payload, sort_keys=True),
+                int(change["generation"]),
+                str(change["candidate_id"]),
+                str(change["decision"]),
+                json.dumps(change, sort_keys=True),
             ),
         )
         self._conn.commit()

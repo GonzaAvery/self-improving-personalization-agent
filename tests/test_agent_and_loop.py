@@ -14,9 +14,9 @@ from sipa.domain.metrics import PRIMARY_METRIC
 from sipa.domain.safety import LATENT_TYPE_IDS, Observation
 from sipa.errors import ProviderError
 from sipa.eval.acceptance import judge_acceptance, judge_canary
-from sipa.eval.harness import EvalResult
+from sipa.eval.harness import ArmScore
 from sipa.improve.attribution import AttributionView
-from sipa.improve.loop import _decision_for, _Evaluated, _select
+from sipa.improve.loop import _decision_for, _select, _Trial
 from sipa.improve.proposer import propose
 from sipa.llm.deterministic import DeterministicProvider
 from sipa.llm.factory import build_provider
@@ -75,7 +75,7 @@ def test_prose_edit_does_not_move_the_stand_in() -> None:
         generation=0,
     )
     assert 1 <= len(candidates) <= 3
-    explores = [item for item in candidates if item.intent == "explore"]
+    explores = [candidate for candidate in candidates if candidate.intent == "explore"]
     assert explores
     obs = mild_observation()
     assert choose(explores[0].policy, obs, []).action_id == choose(policy, obs, []).action_id
@@ -105,8 +105,8 @@ def test_canary_is_a_non_regression_not_a_second_improvement_bar() -> None:
     assert big_dip.ok is False
 
 
-def _eval_result(score: float, safety: float = 0.0) -> EvalResult:
-    return EvalResult(
+def _arm_score(recovery: float, safety: float = 0.0) -> ArmScore:
+    return ArmScore(
         arm="policy:v0",
         policy_version="v0",
         policy_hash="hash",
@@ -117,12 +117,12 @@ def _eval_result(score: float, safety: float = 0.0) -> EvalResult:
         tokens_scored=30,
         n_scored=4,
         n_abstain=0,
-        metrics=_metrics(score, safety=safety),
+        metrics=_metrics(recovery, safety=safety),
         episode_ids=["u0000:0"],
     )
 
 
-def _evaluated(candidate_id: str, score: float, *, ok: bool, canary_ok: bool | None) -> _Evaluated:
+def _trial(candidate_id: str, recovery: float, *, ok: bool, canary_ok: bool | None) -> _Trial:
     from sipa.improve.proposer import Candidate
 
     policy = load_policy(repo_root() / "policies" / "v0.yaml")
@@ -134,16 +134,16 @@ def _evaluated(candidate_id: str, score: float, *, ok: bool, canary_ok: bool | N
         targets=["safety_violation"],
         policy=policy,
     )
-    return _Evaluated(
+    return _Trial(
         candidate=candidate,
         budget_cap=100,
-        accept_incumbent=_eval_result(50.0),
-        accept_candidate=_eval_result(score),
+        accept_incumbent=_arm_score(50.0),
+        accept_candidate=_arm_score(recovery),
         accept_judgment_ok=ok,
         accept_judgment_reasons=[] if ok else ["primary_below_threshold:0"],
-        accept_judgment_relative=(score - 50.0) / 50.0,
-        canary_incumbent=_eval_result(50.0) if canary_ok is not None else None,
-        canary_candidate=_eval_result(score if canary_ok else 40.0)
+        accept_judgment_relative=(recovery - 50.0) / 50.0,
+        canary_incumbent=_arm_score(50.0) if canary_ok is not None else None,
+        canary_candidate=_arm_score(recovery if canary_ok else 40.0)
         if canary_ok is not None
         else None,
         canary_ok=canary_ok,
@@ -152,9 +152,9 @@ def _evaluated(candidate_id: str, score: float, *, ok: bool, canary_ok: bool | N
 
 
 def test_failed_canary_does_not_become_the_selection() -> None:
-    rejected = _evaluated("g0c0", 50.2, ok=False, canary_ok=None)
-    rolled = _evaluated("g0c1", 55.0, ok=True, canary_ok=False)
-    kept = _evaluated("g0c2", 54.0, ok=True, canary_ok=True)
+    rejected = _trial("g0c0", 50.2, ok=False, canary_ok=None)
+    rolled = _trial("g0c1", 55.0, ok=True, canary_ok=False)
+    kept = _trial("g0c2", 54.0, ok=True, canary_ok=True)
     chosen = _select([rejected, rolled, kept])
     assert chosen == "g0c2"
     assert _decision_for(rolled, chosen)[0] == "rolled_back"
@@ -181,23 +181,24 @@ def test_tiny_loop_is_deterministic_and_respects_the_cap() -> None:
     provider = DeterministicProvider()
     left = run_study(cfg, provider, generations=2)
     right = run_study(cfg, provider, generations=2)
-    assert [row.as_dict() for row in left.improvement.changes] == [  # type: ignore[union-attr]
-        row.as_dict()
-        for row in right.improvement.changes  # type: ignore[union-attr]
+    assert [change.as_dict() for change in left.improvement.changes] == [  # type: ignore[union-attr]
+        change.as_dict()
+        for change in right.improvement.changes  # type: ignore[union-attr]
     ]
-    caps = {row.budget_cap for row in left.improvement.changes}  # type: ignore[union-attr]
+    caps = {change.budget_cap for change in left.improvement.changes}  # type: ignore[union-attr]
     assert len(caps) == 1
     active = left.improvement.active.version  # type: ignore[union-attr]
     assert all(
-        row.active_after == active or row.generation == 0 for row in left.improvement.changes
+        change.active_after == active or change.generation == 0
+        for change in left.improvement.changes
     )  # type: ignore[union-attr]
     # The pointer only moves forward through accepted versions, and v0 remains
     # the parent of generation 0.
     assert left.improvement.changes[0].parent_version == "v0"  # type: ignore[union-attr]
     scored_hashes = [
-        row.policy_hash
-        for row in left.improvement.changes  # type: ignore[union-attr]
-        if "no_novel_candidate" not in row.reasons and row.policy_hash
+        change.policy_hash
+        for change in left.improvement.changes  # type: ignore[union-attr]
+        if "no_novel_candidate" not in change.reasons and change.policy_hash
     ]
     assert len(scored_hashes) == len(set(scored_hashes))
     assert left.report["v0"].budget_cap == left.report["rule_coach"].budget_cap

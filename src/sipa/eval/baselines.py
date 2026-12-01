@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 
-from sipa.agent.prompt import memory_payload
+from sipa.agent.prompt import visible_memories
 from sipa.domain.actions import ACTION_IDS
 from sipa.domain.safety import Observation, is_safety_violation
 from sipa.memory.store import MemoryRecord
@@ -23,14 +23,14 @@ def render_transcript(
     memories: list[MemoryRecord],
     action_id: str | None,
 ) -> tuple[str, str]:
-    payload = {
+    transcript = {
         "arm": arm,
         "context": obs.as_dict(),
-        "memory": memory_payload(memories),
+        "memory": visible_memories(memories),
     }
     output = {"action_id": action_id, "rationale": arm}
     return (
-        json.dumps(payload, sort_keys=True),
+        json.dumps(transcript, sort_keys=True),
         json.dumps(output, sort_keys=True),
     )
 

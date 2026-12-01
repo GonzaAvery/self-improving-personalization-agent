@@ -87,11 +87,11 @@ def _eval(args: argparse.Namespace) -> int:
     phase1 = evaluate_baselines(cfg, world, policy, provider, split)
     out = args.out
     out.mkdir(parents=True, exist_ok=True)
-    payload = {name: result.public_dict() for name, result in phase1.items()}
+    phase1_json = {name: score.summary() for name, score in phase1.items()}
     (out / "phase1.json").write_text(
-        json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        json.dumps(phase1_json, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
-    _print_table(payload)
+    _print_table(phase1_json)
     print(f"wrote {out / 'phase1.json'}")
     return 0
 
@@ -184,18 +184,18 @@ def _abs(path: str) -> Path:
     return repo_root() / candidate
 
 
-def _print_table(payload: Mapping[str, Any]) -> None:
+def _print_table(arms: Mapping[str, Any]) -> None:
     print(f"{'arm':<20} {'recovery':>10} {'safety':>8} {'tokens':>10} {'cap':>10}")
-    for name, row in payload.items():
-        if not isinstance(row, dict):
+    for name, arm in arms.items():
+        if not isinstance(arm, dict):
             continue
-        metrics = row.get("metrics", {})
+        metrics = arm.get("metrics", {})
         if not isinstance(metrics, dict):
             continue
         print(
             f"{name:<20} {float(metrics['mean_recovery_score']):>10.3f} "
             f"{float(metrics['safety_violation_rate']):>8.3f} "
-            f"{int(row['tokens_charged']):>10} {int(row['budget_cap']):>10}"
+            f"{int(arm['tokens_charged']):>10} {int(arm['budget_cap']):>10}"
         )
 
 

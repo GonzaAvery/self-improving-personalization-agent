@@ -69,7 +69,7 @@ def propose(policy: Policy, counts: dict[str, int], *, generation: int) -> list[
 def _top_labels(counts: dict[str, int], limit: int) -> list[str]:
     ranked = sorted(
         ((name, count) for name, count in counts.items() if count > 0),
-        key=lambda item: (-item[1], item[0]),
+        key=lambda label_count: (-label_count[1], label_count[0]),
     )
     return [name for name, _ in ranked[:limit]]
 
@@ -77,7 +77,7 @@ def _top_labels(counts: dict[str, int], limit: int) -> list[str]:
 def _repairs(policy: Policy, counts: dict[str, int]) -> list[tuple[str, str, str, Policy]]:
     ranked = sorted(
         ((name, count) for name, count in counts.items() if count > 0 and name in _STRATEGIES),
-        key=lambda item: (-item[1], item[0]),
+        key=lambda label_count: (-label_count[1], label_count[0]),
     )
     found: list[tuple[str, str, str, Policy]] = []
     for name, _count in ranked:

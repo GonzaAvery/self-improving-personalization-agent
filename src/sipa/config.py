@@ -50,8 +50,8 @@ class AppConfig(BaseModel):
         return self.model_dump(mode="json")
 
     def content_hash(self) -> str:
-        payload = json.dumps(self.public_dict(), sort_keys=True, separators=(",", ":"))
-        return hashlib.sha256(payload.encode()).hexdigest()
+        canonical = json.dumps(self.public_dict(), sort_keys=True, separators=(",", ":"))
+        return hashlib.sha256(canonical.encode()).hexdigest()
 
 
 def default_config_path() -> Path:
