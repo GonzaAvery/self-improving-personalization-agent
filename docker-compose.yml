@@ -1,0 +1,31 @@
+# Default study does not need Postgres. The db service is the pgvector path
+# exercised by `sipa memory-check`. Spec §5.3.
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: sipa
+      POSTGRES_PASSWORD: sipa
+      POSTGRES_DB: sipa
+    ports:
+      - "54329:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sipa -d sipa"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  study:
+    build: .
+    command: ["improve", "--generations", "3", "--out", "/results"]
+    volumes:
+      - ./results:/results
+
+  memory-check:
+    build: .
+    command: ["memory-check"]
+    environment:
+      SIPA_DATABASE_URL: postgresql://sipa:sipa@db:5432/sipa
+    depends_on:
+      db:
+        condition: service_healthy

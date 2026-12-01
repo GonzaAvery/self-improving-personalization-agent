@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>SIPA study</title>
+<style>
+  :root {
+    --paper: #f3efe4;
+    --ink: #1c1915;
+    --muted: #5c564c;
+    --line: #d9d1c3;
+    --green: #0f6e56;
+    --rust: #9a3412;
+    --gold: #8a5a12;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+    line-height: 1.45;
+  }
+  main { max-width: 980px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-weight: 600; font-size: 2rem; letter-spacing: -0.02em; margin-bottom: 0.2rem; }
+  h2 { font-size: 1.25rem; margin-top: 2.2rem; }
+  p.lede { color: var(--muted); max-width: 62ch; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 8px; }
+  .meta span {
+    border: 1px solid var(--line);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 0.78rem;
+    letter-spacing: 0.01em;
+  }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 0.95rem; }
+  th, td { text-align: left; padding: 8px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+  td.num, th.num { text-align: right; }
+  .accepted { color: var(--green); font-weight: 600; }
+  .rejected { color: var(--rust); }
+  .rolled_back { color: var(--gold); font-weight: 600; }
+  svg { width: 100%; height: auto; background: white; border: 1px solid var(--line); }
+  .note { color: var(--muted); font-size: 0.9rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>SIPA recovery study</h1>
+  <p class="lede">Synthetic population, seeded outcome model, equal token cap on every arm.
+  The chart is mean end-of-day recovery on the report split, which the loop never used for decisions.</p>
+  <div class="meta">
+    <span>seed 20261130</span>
+    <span>active v1</span>
+    <span>report cap 3932160 tokens</span>
+  </div>
+  <h2>Accepted versions</h2>
+  <svg viewBox="0 0 640 280" role="img" aria-label="Mean recovery by accepted version"><line x1="48" y1="244.0" x2="624" y2="244.0" stroke="#d9d1c3"/><text x="40" y="248.0" text-anchor="end" font-size="11" fill="#5c564c">56.0</text><line x1="48" y1="168.0" x2="624" y2="168.0" stroke="#d9d1c3"/><text x="40" y="172.0" text-anchor="end" font-size="11" fill="#5c564c">60.6</text><line x1="48" y1="92.0" x2="624" y2="92.0" stroke="#d9d1c3"/><text x="40" y="96.0" text-anchor="end" font-size="11" fill="#5c564c">65.3</text><line x1="48" y1="16.0" x2="624" y2="16.0" stroke="#d9d1c3"/><text x="40" y="20.0" text-anchor="end" font-size="11" fill="#5c564c">70.0</text><polyline fill="none" stroke="#0f6e56" stroke-width="2.5" points="48.0,227.7 624.0,32.3"/><circle cx="48.0" cy="227.7" r="4.5" fill="#0f6e56"/><circle cx="624.0" cy="32.3" r="4.5" fill="#0f6e56"/><text x="48.0" y="266" text-anchor="middle" font-size="12" fill="#5c564c">v0</text><text x="624.0" y="266" text-anchor="middle" font-size="12" fill="#5c564c">v1</text></svg>
+  <p class="note">Horizontal position is the promoted version, not the calendar. Rejected candidates are in the table below and are not on this line.</p>
+  <h2>Report split</h2>
+  <table>
+    <thead>
+      <tr><th>Arm</th><th class="num">Recovery</th><th class="num">Vs none</th><th class="num">Safety</th><th class="num">Adherence</th><th class="num">Tokens</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>no_recommendation</td><td class="num">64.519</td><td class="num">+0.000</td><td class="num">0.000</td><td class="num">0.000</td><td class="num">787536</td></tr>
+<tr><td>random</td><td class="num">66.126</td><td class="num">+1.607</td><td class="num">0.027</td><td class="num">0.705</td><td class="num">795929</td></tr>
+<tr><td>popular</td><td class="num">66.853</td><td class="num">+2.333</td><td class="num">0.000</td><td class="num">0.686</td><td class="num">791856</td></tr>
+<tr><td>always_rest</td><td class="num">66.261</td><td class="num">+1.742</td><td class="num">0.000</td><td class="num">0.772</td><td class="num">796976</td></tr>
+<tr><td>rule_coach</td><td class="num">68.146</td><td class="num">+3.627</td><td class="num">0.000</td><td class="num">0.770</td><td class="num">807561</td></tr>
+<tr><td>self_consistency</td><td class="num">60.210</td><td class="num">-4.310</td><td class="num">0.045</td><td class="num">0.361</td><td class="num">3931683</td></tr>
+<tr><td>v0</td><td class="num">56.983</td><td class="num">-7.536</td><td class="num">0.069</td><td class="num">0.617</td><td class="num">2159077</td></tr>
+<tr><td>v1</td><td class="num">68.979</td><td class="num">+4.459</td><td class="num">0.000</td><td class="num">0.748</td><td class="num">2165898</td></tr>
+    </tbody>
+  </table>
+  <h2>Every candidate</h2>
+  <table>
+    <thead>
+      <tr><th>Gen</th><th>Id</th><th>Intent</th><th>Decision</th><th class="num">Primary</th><th>Why</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>0</td><td>g0c0</td><td>repair</td><td class="accepted">accepted</td><td class="num">+0.2124</td><td>primary_relative:0.212396</td></tr>
+<tr><td>0</td><td>g0c1</td><td>repair</td><td class="rejected">rejected</td><td class="num">+0.1391</td><td>not_selected_lower_gain_than:g0c0</td></tr>
+<tr><td>0</td><td>g0c2</td><td>explore</td><td class="rejected">rejected</td><td class="num">+0.0000</td><td>primary_below_threshold:0.000000</td></tr>
+<tr><td>1</td><td>g1c0</td><td>repair</td><td class="rejected">rejected</td><td class="num">-0.0069</td><td>primary_below_threshold:-0.006920; secondary_degraded:constraint_miss_rate:0.102041</td></tr>
+<tr><td>1</td><td>g1c1</td><td>repair</td><td class="rejected">rejected</td><td class="num">+0.0016</td><td>primary_below_threshold:0.001638</td></tr>
+<tr><td>1</td><td>g1c2</td><td>explore</td><td class="rejected">rejected</td><td class="num">+0.0051</td><td>primary_below_threshold:0.005134</td></tr>
+<tr><td>2</td><td>g2c2</td><td>explore</td><td class="rejected">rejected</td><td class="num">+0.0000</td><td>primary_below_threshold:0.000000</td></tr>
+<tr><td>3</td><td>g3c0</td><td>explore</td><td class="rejected">rejected</td><td class="num">+0.0000</td><td>no_novel_candidate</td></tr>
+    </tbody>
+  </table>
+</main>
+</body>
+</html>

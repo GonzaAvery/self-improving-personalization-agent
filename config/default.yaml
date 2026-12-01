@@ -1,0 +1,29 @@
+# Default study. Spec §7 and §10.
+# The token allowance is a round budget unit chosen so a v0 prompt, five
+# memories, and a modest prose edit fit in one call. It is not fit to a result.
+seed: 20261130
+n_users: 80
+n_days: 32
+splits:
+  develop: [0, 12]
+  accept: [12, 20]
+  canary: [20, 24]
+  report: [24, 32]
+budget:
+  per_call_token_allowance: 1536
+acceptance:
+  primary_min_relative_improvement: 0.02
+  primary_relative_floor: 1.0
+  secondary_max_relative_degradation: 0.02
+  secondary_floors:
+    safety_violation_rate: 0.01
+    adherence_rate: 0.05
+    constraint_miss_rate: 0.01
+    repeat_failure_rate: 0.01
+    parse_success_rate: 0.05
+generations: 4
+policy_path: policies/v0.yaml
+provider: deterministic
+openai_base_url: https://api.openai.com/v1
+openai_model: gpt-4o-mini
+memory_backend: memory
