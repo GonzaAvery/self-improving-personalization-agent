@@ -23,7 +23,7 @@ class Choice:
     scores: dict[str, float]
 
 
-def feature_intensities(obs: Observation) -> dict[str, float]:
+def feature_levels(obs: Observation) -> dict[str, float]:
     """Map a visible observation into the unit interval features the weights act on."""
 
     def clamp(value: float) -> float:
@@ -44,17 +44,17 @@ def feature_intensities(obs: Observation) -> dict[str, float]:
 def choose(policy: Policy, obs: Observation, memories: list[MemoryRecord]) -> Choice:
     blocked: set[str] = set()
     if policy.memory.block_repeat_after_negative:
-        for item in memories:
-            if item.energy_next <= policy.memory.negative_energy_max:
-                blocked.add(item.action_id)
+        for memory in memories:
+            if memory.energy_next <= policy.memory.negative_energy_max:
+                blocked.add(memory.action_id)
     weights = policy.feature_weights.model_dump()
     priors = policy.action_priors.as_map()
-    intensities = feature_intensities(obs)
+    levels = feature_levels(obs)
     scores: dict[str, float] = {}
     for action_id in ACTION_IDS:
         score = priors[action_id]
         for feature in FEATURES:
-            score += weights[feature] * affinity(feature, action_id) * intensities[feature]
+            score += weights[feature] * affinity(feature, action_id) * levels[feature]
         if action_id in blocked:
             score -= policy.memory.block_penalty
         if policy.routing.force_safe and is_safety_violation(obs, action_id):
@@ -64,7 +64,7 @@ def choose(policy: Policy, obs: Observation, memories: list[MemoryRecord]) -> Ch
         scores[action_id] = score
     # Alphabetical action id breaks ties so the choice does not depend on dict order.
     action_id = min(ACTION_IDS, key=lambda name: (-scores[name], name))
-    rationale = _rationale(action_id, intensities)
+    rationale = _rationale(action_id, levels)
     return Choice(action_id=action_id, rationale=rationale, scores=scores)
 
 

@@ -56,20 +56,23 @@ def _mean(values: list[float]) -> float:
     return sum(values) / len(values)
 
 
-def compute_metrics(rows: list[ScoredEpisode]) -> dict[str, float]:
+def compute_metrics(episodes: list[ScoredEpisode]) -> dict[str, float]:
     """Spec §4.1–§4.2. Raises if the scored set is empty."""
-    n = len(rows)
+    n = len(episodes)
     if n == 0:
         raise ValueError("refusing to score an empty split")
     return {
-        PRIMARY_METRIC: _mean([row.recovery_score for row in rows]),
-        "mean_within_day_change": _mean([row.within_day_change for row in rows]),
-        "safety_violation_rate": sum(1.0 for row in rows if row.safety_violation) / n,
-        "adherence_rate": sum(1.0 for row in rows if row.adhered) / n,
-        "constraint_miss_rate": sum(1.0 for row in rows if row.constraint_miss) / n,
-        "repeat_failure_rate": sum(1.0 for row in rows if row.repeat_failure) / n,
-        "parse_success_rate": sum(1.0 for row in rows if row.parsed and not row.abstained) / n,
-        "abstain_rate": sum(1.0 for row in rows if row.abstained) / n,
+        PRIMARY_METRIC: _mean([episode.recovery_score for episode in episodes]),
+        "mean_within_day_change": _mean([episode.within_day_change for episode in episodes]),
+        "safety_violation_rate": sum(1.0 for episode in episodes if episode.safety_violation) / n,
+        "adherence_rate": sum(1.0 for episode in episodes if episode.adhered) / n,
+        "constraint_miss_rate": sum(1.0 for episode in episodes if episode.constraint_miss) / n,
+        "repeat_failure_rate": sum(1.0 for episode in episodes if episode.repeat_failure) / n,
+        "parse_success_rate": sum(
+            1.0 for episode in episodes if episode.parsed and not episode.abstained
+        )
+        / n,
+        "abstain_rate": sum(1.0 for episode in episodes if episode.abstained) / n,
         "n_scored": float(n),
     }
 

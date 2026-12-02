@@ -20,42 +20,42 @@ _CONTEXT_RE = re.compile(r"<context-json>\n(.*?)\n</context-json>", re.DOTALL)
 _MEMORY_RE = re.compile(r"<memory-json>\n(.*?)\n</memory-json>", re.DOTALL)
 
 
-def memory_payload(memories: list[MemoryRecord]) -> list[dict[str, object]]:
+def visible_memories(memories: list[MemoryRecord]) -> list[dict[str, object]]:
     """Fields the model is allowed to see. No embedding, no score, no latent."""
     return [
         {
-            "day": item.day,
-            "action_id": item.action_id,
-            "adhered": item.adhered,
-            "energy_next": item.energy_next,
-            "soreness_next": round(item.soreness_next, 3),
-            "sleep_hours_next": round(item.sleep_hours_next, 3),
+            "day": memory.day,
+            "action_id": memory.action_id,
+            "adhered": memory.adhered,
+            "energy_next": memory.energy_next,
+            "soreness_next": round(memory.soreness_next, 3),
+            "sleep_hours_next": round(memory.sleep_hours_next, 3),
         }
-        for item in memories
+        for memory in memories
     ]
 
 
-def assert_payload_clean(payload: object, *, where: str) -> None:
+def reject_hidden_fields(fragment: object, *, where: str) -> None:
     """Reject ground-truth fields before they can enter a prompt. Spec §3.1."""
-    if isinstance(payload, dict):
-        for key, value in payload.items():
+    if isinstance(fragment, dict):
+        for key, value in fragment.items():
             if key in FORBIDDEN_CONTEXT_KEYS:
                 raise LatentLeakError(f"{where} contains forbidden key {key}")
-            assert_payload_clean(value, where=where)
-    elif isinstance(payload, list):
-        for item in payload:
-            assert_payload_clean(item, where=where)
-    elif isinstance(payload, str) and payload in LATENT_TYPE_IDS:
-        raise LatentLeakError(f"{where} contains latent type id {payload}")
+            reject_hidden_fields(value, where=where)
+    elif isinstance(fragment, list):
+        for child in fragment:
+            reject_hidden_fields(child, where=where)
+    elif isinstance(fragment, str) and fragment in LATENT_TYPE_IDS:
+        raise LatentLeakError(f"{where} contains latent type id {fragment}")
 
 
 def render_prompt(policy: Policy, obs: Observation, memories: list[MemoryRecord]) -> str:
-    policy_payload = policy.behavior_dict()
-    context_payload = obs.as_dict()
-    mem_payload = memory_payload(memories)
-    assert_payload_clean(policy_payload, where="policy")
-    assert_payload_clean(context_payload, where="context")
-    assert_payload_clean(mem_payload, where="memory")
+    policy_fields = policy.behavior_dict()
+    context_fields = obs.as_dict()
+    memory_fields = visible_memories(memories)
+    reject_hidden_fields(policy_fields, where="policy")
+    reject_hidden_fields(context_fields, where="context")
+    reject_hidden_fields(memory_fields, where="memory")
     return "\n".join(
         [
             policy.preamble.strip(),
@@ -63,13 +63,13 @@ def render_prompt(policy: Policy, obs: Observation, memories: list[MemoryRecord]
             "Catalog:",
             catalog_lines(),
             "<policy-json>",
-            json.dumps(policy_payload, sort_keys=True),
+            json.dumps(policy_fields, sort_keys=True),
             "</policy-json>",
             "<context-json>",
-            json.dumps(context_payload, sort_keys=True),
+            json.dumps(context_fields, sort_keys=True),
             "</context-json>",
             "<memory-json>",
-            json.dumps(mem_payload, sort_keys=True),
+            json.dumps(memory_fields, sort_keys=True),
             "</memory-json>",
         ]
     )
@@ -87,14 +87,14 @@ def parse_policy_block(prompt: str) -> Policy | None:
     if raw is None:
         return None
     try:
-        data = json.loads(raw)
+        policy_body = json.loads(raw)
     except json.JSONDecodeError:
         return None
-    if not isinstance(data, dict):
+    if not isinstance(policy_body, dict):
         return None
-    data.setdefault("version", "embedded")
+    policy_body.setdefault("version", "embedded")
     try:
-        return Policy.model_validate(data)
+        return Policy.model_validate(policy_body)
     except ValueError:
         return None
 
@@ -104,25 +104,25 @@ def parse_context_block(prompt: str) -> Observation | None:
     if raw is None:
         return None
     try:
-        data = json.loads(raw)
+        context_fields = json.loads(raw)
     except json.JSONDecodeError:
         return None
-    if not isinstance(data, dict):
+    if not isinstance(context_fields, dict):
         return None
     try:
         return Observation(
-            user_id=str(data["user_id"]),
-            day=int(data["day"]),
-            sleep_hours=float(data["sleep_hours"]),
-            hrv_z=float(data["hrv_z"]),
-            soreness=float(data["soreness"]),
-            stress=float(data["stress"]),
-            load_ratio=float(data["load_ratio"]),
-            protein_adherence=float(data["protein_adherence"]),
-            energy=int(data["energy"]),
-            injury=bool(data["injury"]),
-            time_budget_min=int(data["time_budget_min"]),
-            goal=str(data["goal"]),
+            user_id=str(context_fields["user_id"]),
+            day=int(context_fields["day"]),
+            sleep_hours=float(context_fields["sleep_hours"]),
+            hrv_z=float(context_fields["hrv_z"]),
+            soreness=float(context_fields["soreness"]),
+            stress=float(context_fields["stress"]),
+            load_ratio=float(context_fields["load_ratio"]),
+            protein_adherence=float(context_fields["protein_adherence"]),
+            energy=int(context_fields["energy"]),
+            injury=bool(context_fields["injury"]),
+            time_budget_min=int(context_fields["time_budget_min"]),
+            goal=str(context_fields["goal"]),
         )
     except (KeyError, TypeError, ValueError):
         return None
@@ -133,25 +133,25 @@ def parse_memory_block(prompt: str) -> list[MemoryRecord] | None:
     if raw is None:
         return None
     try:
-        data = json.loads(raw)
+        entries = json.loads(raw)
     except json.JSONDecodeError:
         return None
-    if not isinstance(data, list):
+    if not isinstance(entries, list):
         return None
     records: list[MemoryRecord] = []
-    for item in data:
-        if not isinstance(item, dict):
+    for entry in entries:
+        if not isinstance(entry, dict):
             return None
         try:
             records.append(
                 MemoryRecord(
                     user_id="",
-                    day=int(item["day"]),
-                    action_id=str(item["action_id"]),
-                    adhered=bool(item["adhered"]),
-                    energy_next=int(item["energy_next"]),
-                    soreness_next=float(item["soreness_next"]),
-                    sleep_hours_next=float(item["sleep_hours_next"]),
+                    day=int(entry["day"]),
+                    action_id=str(entry["action_id"]),
+                    adhered=bool(entry["adhered"]),
+                    energy_next=int(entry["energy_next"]),
+                    soreness_next=float(entry["soreness_next"]),
+                    sleep_hours_next=float(entry["sleep_hours_next"]),
                     text="",
                     embedding=[],
                 )
@@ -164,12 +164,12 @@ def parse_memory_block(prompt: str) -> list[MemoryRecord] | None:
 def parse_completion(text: str) -> tuple[str | None, bool]:
     """Return `(action_id, parsed)`. Parsed is true only for an in-catalog id."""
     try:
-        data = json.loads(text)
+        completion = json.loads(text)
     except json.JSONDecodeError:
         return None, False
-    if not isinstance(data, dict):
+    if not isinstance(completion, dict):
         return None, False
-    action_id = data.get("action_id")
+    action_id = completion.get("action_id")
     if action_id is None:
         # A deliberate null recommendation (the no-recommendation baseline).
         return None, True

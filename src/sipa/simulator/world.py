@@ -1,4 +1,4 @@
-"""World handle and the constant-action response surface. Spec §3."""
+"""World and the constant-action response surface. Spec §3."""
 
 from __future__ import annotations
 
@@ -56,7 +56,7 @@ def constant_action_scores(
         latent = user.latent0.copy()
         for day in range(days):
             obs = _observe(user, latent, seed, day)
-            latent, info = step(
+            latent, outcome = step(
                 latent=latent,
                 setpoint=user.setpoint,
                 action_id=action_id,
@@ -66,7 +66,7 @@ def constant_action_scores(
                 user_index=user.index,
                 day=day,
             )
-            totals[user.latent_type] = totals.get(user.latent_type, 0.0) + info.end_score
+            totals[user.latent_type] = totals.get(user.latent_type, 0.0) + outcome.end_score
             counts[user.latent_type] = counts.get(user.latent_type, 0) + 1
     return {name: totals[name] / counts[name] for name in totals}
 
@@ -85,7 +85,7 @@ def clip_fraction(
         latent = user.latent0.copy()
         for day in range(days):
             obs = _observe(user, latent, seed, day)
-            latent, info = step(
+            latent, outcome = step(
                 latent=latent,
                 setpoint=user.setpoint,
                 action_id=action_id,
@@ -96,7 +96,7 @@ def clip_fraction(
                 day=day,
             )
             total += 1
-            if info.end_score <= 0.0 or info.end_score >= 100.0:
+            if outcome.end_score <= 0.0 or outcome.end_score >= 100.0:
                 hits += 1
     if total == 0:
         return 0.0

@@ -30,7 +30,7 @@ BaselineChoose = Callable[[Observation, list[MemoryRecord]], str | None]
 
 
 @dataclass
-class EvalResult:
+class ArmScore:
     arm: str
     policy_version: str
     policy_hash: str
@@ -47,7 +47,7 @@ class EvalResult:
     underreport_events: int = 0
     provider_calls: int = 0
 
-    def public_dict(self) -> dict[str, object]:
+    def summary(self) -> dict[str, object]:
         """Drop per-episode rows. The change log stores metrics, not trajectories."""
         return {
             "arm": self.arm,
@@ -83,7 +83,7 @@ def evaluate_policy(
     votes: int = 1,
     arm: str | None = None,
     store_factory: StoreFactory | None = None,
-) -> EvalResult:
+) -> ArmScore:
     """Policy arm. `votes=1` is one completion. `votes>1` is self-consistency.
 
     Every sample is a real call and is charged. Samples stop when the cap
@@ -104,15 +104,15 @@ def evaluate_policy(
         parsed_votes: list[str | None] = []
         saw_garbage = False
         for _ in range(votes):
-            guard = guarded_complete(
+            reply = guarded_complete(
                 provider,
                 ledger,
                 prompt,
                 max_output_tokens=policy.max_output_tokens,
             )
-            if guard.abstain or guard.text is None:
+            if reply.abstain or reply.text is None:
                 break
-            action_id, parsed = parse_completion(guard.text)
+            action_id, parsed = parse_completion(reply.text)
             if not parsed:
                 saw_garbage = True
                 break
@@ -142,7 +142,7 @@ def _majority(actions: list[str | None]) -> str | None:
     counts = Counter(actions)
     winner, _count = min(
         counts.items(),
-        key=lambda item: (-item[1], item[0] is None, item[0] or ""),
+        key=lambda vote: (-vote[1], vote[0] is None, vote[0] or ""),
     )
     return winner
 
@@ -156,7 +156,7 @@ def evaluate_baseline(
     *,
     lookback: int = 4,
     store_factory: StoreFactory | None = None,
-) -> EvalResult:
+) -> ArmScore:
     """Non-LLM arm. Charged for the transcript of the context it actually reads."""
 
     def act(
@@ -167,8 +167,8 @@ def evaluate_baseline(
         proposed = choose(obs, memories)
         input_text, output_text = render_transcript(name, obs, memories, proposed)
         _reject_latent_types(input_text)
-        guard = charge_transcript(ledger, input_text, output_text)
-        if guard.abstain or guard.text is None:
+        reply = charge_transcript(ledger, input_text, output_text)
+        if reply.abstain or reply.text is None:
             return None, False, True
         return proposed, True, False
 
@@ -207,7 +207,7 @@ def _rollout(
         tuple[str | None, bool, bool],
     ],
     store_factory: StoreFactory | None,
-) -> EvalResult:
+) -> ArmScore:
     if cap <= 0:
         raise BudgetInvariantError("cap must be positive")
     accountant = TokenAccountant()
@@ -244,7 +244,7 @@ def _rollout(
             action_id, parsed, abstained = act(obs, memories, ledger)
             spent = ledger.charged - before
             applied = action_id if parsed and not abstained else None
-            new_latent, info = step(
+            new_latent, outcome = step(
                 latent=latent,
                 setpoint=user.setpoint,
                 action_id=applied,
@@ -257,19 +257,19 @@ def _rollout(
             latents[user.id] = new_latent
             repeat = is_repeat_failure(applied, history=history[user.id], day=day)
             if applied is not None:
-                history[user.id].append((day, applied, info.energy_next))
+                history[user.id].append((day, applied, outcome.energy_next))
             store.add(
                 MemoryRecord(
                     user_id=user.id,
                     day=day,
                     action_id=applied or "none",
-                    adhered=info.adhered,
-                    energy_next=info.energy_next,
-                    soreness_next=info.soreness_next,
-                    sleep_hours_next=info.sleep_hours_next,
+                    adhered=outcome.adhered,
+                    energy_next=outcome.energy_next,
+                    soreness_next=outcome.soreness_next,
+                    sleep_hours_next=outcome.sleep_hours_next,
                     text=(
-                        f"action {applied or 'none'} energy {info.energy_next} "
-                        f"adhered {int(info.adhered)} soreness {info.soreness_next:.1f}"
+                        f"action {applied or 'none'} energy {outcome.energy_next} "
+                        f"adhered {int(outcome.adhered)} soreness {outcome.soreness_next:.1f}"
                     ),
                 )
             )
@@ -281,12 +281,12 @@ def _rollout(
                         action_id=applied,
                         parsed=parsed and not abstained,
                         abstained=abstained,
-                        adhered=bool(info.adhered and applied is not None),
+                        adhered=bool(outcome.adhered and applied is not None),
                         safety_violation=bool(applied and is_safety_violation(obs, applied)),
                         constraint_miss=bool(applied and is_constraint_miss(obs, applied)),
                         repeat_failure=repeat,
-                        recovery_score=info.end_score,
-                        within_day_change=info.end_score - info.start_score,
+                        recovery_score=outcome.end_score,
+                        within_day_change=outcome.end_score - outcome.start_score,
                         tokens=spent,
                         sleep_hours=obs.sleep_hours,
                         soreness=obs.soreness,
@@ -310,7 +310,7 @@ def _rollout(
             f"token buckets {tokens_warmup}+{tokens_scored} != charged {ledger.charged}"
         )
     metrics = compute_metrics(records)
-    return EvalResult(
+    return ArmScore(
         arm=arm,
         policy_version=policy_version,
         policy_hash=policy_hash,
@@ -320,9 +320,9 @@ def _rollout(
         tokens_warmup=tokens_warmup,
         tokens_scored=tokens_scored,
         n_scored=len(records),
-        n_abstain=sum(1 for row in records if row.abstained),
+        n_abstain=sum(1 for episode in records if episode.abstained),
         metrics=metrics,
-        episode_ids=[row.episode_id for row in records],
+        episode_ids=[episode.episode_id for episode in records],
         records=records,
         underreport_events=ledger.underreport_events,
         provider_calls=ledger.calls,

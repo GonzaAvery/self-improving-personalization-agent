@@ -65,7 +65,7 @@ class BudgetLedger:
 
 
 @dataclass(frozen=True)
-class GuardResult:
+class ChargedReply:
     text: str | None
     abstain: bool
     input_tokens: int
@@ -78,7 +78,7 @@ def guarded_complete(
     prompt: str,
     *,
     max_output_tokens: int,
-) -> GuardResult:
+) -> ChargedReply:
     """Charge the exact prompt, call at most once, discard an answer that does not fit.
 
     Spec §8.4–§8.7.
@@ -87,25 +87,25 @@ def guarded_complete(
     # The call has to return at least one token of output to be worth making.
     # If even the prompt does not fit, do not call and do not charge.
     if ledger.charged + measured_in + 1 > ledger.total:
-        return GuardResult(text=None, abstain=True, input_tokens=0, output_tokens=0)
+        return ChargedReply(text=None, abstain=True, input_tokens=0, output_tokens=0)
     response = provider.complete(prompt, max_output_tokens=max_output_tokens)
     ledger.calls += 1
     return _charge_response(ledger, prompt, response, measured_in)
 
 
-def charge_transcript(ledger: BudgetLedger, input_text: str, output_text: str) -> GuardResult:
+def charge_transcript(ledger: BudgetLedger, input_text: str, output_text: str) -> ChargedReply:
     """Charge a non-LLM arm for the transcript it actually used. Spec §8.12."""
     measured_in = ledger.accountant.count(input_text)
     measured_out = ledger.accountant.count(output_text)
     if ledger.charged + measured_in + measured_out > ledger.total:
         if ledger.charged + measured_in + 1 > ledger.total:
-            return GuardResult(text=None, abstain=True, input_tokens=0, output_tokens=0)
+            return ChargedReply(text=None, abstain=True, input_tokens=0, output_tokens=0)
         ledger.charged = ledger.total
-        return GuardResult(
+        return ChargedReply(
             text=None, abstain=True, input_tokens=measured_in, output_tokens=measured_out
         )
     ledger.charged += measured_in + measured_out
-    return GuardResult(
+    return ChargedReply(
         text=output_text,
         abstain=False,
         input_tokens=measured_in,
@@ -118,7 +118,7 @@ def _charge_response(
     prompt: str,
     response: LLMResponse,
     measured_in: int,
-) -> GuardResult:
+) -> ChargedReply:
     # The charged input is the prompt we actually passed. A reported figure can
     # only raise the charge, never lower it, and cannot point at a different string.
     del prompt
@@ -139,11 +139,11 @@ def _charge_response(
     )
     if ledger.charged + in_tokens + out_tokens > ledger.total:
         ledger.charged = ledger.total
-        return GuardResult(
+        return ChargedReply(
             text=None, abstain=True, input_tokens=in_tokens, output_tokens=out_tokens
         )
     ledger.charged += in_tokens + out_tokens
-    return GuardResult(
+    return ChargedReply(
         text=response.text,
         abstain=False,
         input_tokens=in_tokens,

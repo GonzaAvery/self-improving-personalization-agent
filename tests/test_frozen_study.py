@@ -23,15 +23,15 @@ def test_committed_study_matches_this_code() -> None:
     with redirect_stdout(StringIO()):
         fresh = run_study(cfg, DeterministicProvider(), generations=cfg.generations).document
 
-    def canon(payload: object) -> str:
-        return json.dumps(payload, sort_keys=True, separators=(",", ":"))
+    def canon(document: object) -> str:
+        return json.dumps(document, sort_keys=True, separators=(",", ":"))
 
     assert canon(fresh["changes"]) == canon(committed["changes"])
     assert canon(fresh["primary_series"]) == canon(committed["primary_series"])
-    for name, row in fresh["report"].items():
-        assert canon(row["metrics"]) == canon(committed["report"][name]["metrics"])
-        assert row["tokens_charged"] == committed["report"][name]["tokens_charged"]
-        assert row["budget_cap"] == committed["report"][name]["budget_cap"]
+    for name, arm in fresh["report"].items():
+        assert canon(arm["metrics"]) == canon(committed["report"][name]["metrics"])
+        assert arm["tokens_charged"] == committed["report"][name]["tokens_charged"]
+        assert arm["budget_cap"] == committed["report"][name]["budget_cap"]
     summary = (repo_root() / "results" / "latest" / "summary.md").read_text(encoding="utf-8")
     assert committed["final_active"] in summary
     assert str(committed["report_budget_cap"]) in summary

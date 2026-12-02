@@ -34,13 +34,16 @@ CATALOG: tuple[Action, ...] = (
     Action("hiit", "High-intensity intervals", 25, 3, "intensity"),
 )
 
-ACTIONS: dict[str, Action] = {item.id: item for item in CATALOG}
-ACTION_IDS: tuple[str, ...] = tuple(item.id for item in CATALOG)
+ACTIONS: dict[str, Action] = {action.id: action for action in CATALOG}
+ACTION_IDS: tuple[str, ...] = tuple(action.id for action in CATALOG)
 
 
 def catalog_lines() -> str:
     """One compact line per action, included in the prompt and charged as tokens."""
     return "\n".join(
-        f"{item.id} | {item.label} | duration_min={item.duration_min} | intensity={item.intensity}"
-        for item in CATALOG
+        (
+            f"{action.id} | {action.label} | duration_min={action.duration_min} "
+            f"| intensity={action.intensity}"
+        )
+        for action in CATALOG
     )

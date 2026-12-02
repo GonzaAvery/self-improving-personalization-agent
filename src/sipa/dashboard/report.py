@@ -9,10 +9,10 @@ from typing import Any
 
 
 def load_metrics(path: Path) -> dict[str, Any]:
-    payload = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(payload, dict):
+    document = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(document, dict):
         raise ValueError(f"{path} is not a study document")
-    return payload
+    return document
 
 
 def render_html(document: dict[str, Any]) -> str:
@@ -173,10 +173,10 @@ def _report_rows(report: object) -> str:
         if isinstance(metrics, dict):
             none_score = float(metrics.get("mean_recovery_score", 0.0))
     rows: list[str] = []
-    for name, payload in report.items():
-        if not isinstance(payload, dict):
+    for name, arm in report.items():
+        if not isinstance(arm, dict):
             continue
-        metrics = payload.get("metrics", {})
+        metrics = arm.get("metrics", {})
         if not isinstance(metrics, dict):
             continue
         score = float(metrics.get("mean_recovery_score", 0.0))
@@ -187,7 +187,7 @@ def _report_rows(report: object) -> str:
             f'<td class="num">{score - none_score:+.3f}</td>'
             f'<td class="num">{float(metrics.get("safety_violation_rate", 0.0)):.3f}</td>'
             f'<td class="num">{float(metrics.get("adherence_rate", 0.0)):.3f}</td>'
-            f'<td class="num">{int(payload.get("tokens_charged", 0))}</td>'
+            f'<td class="num">{int(arm.get("tokens_charged", 0))}</td>'
             "</tr>"
         )
     return "\n".join(rows)
@@ -199,7 +199,7 @@ def _decision_rows(changes: list[dict[str, Any]]) -> str:
     rows: list[str] = []
     for row in changes:
         decision = str(row.get("decision", ""))
-        reasons = "; ".join(str(item) for item in row.get("reasons", []))
+        reasons = "; ".join(str(reason) for reason in row.get("reasons", []))
         rows.append(
             "<tr>"
             f"<td>{html.escape(str(row.get('generation', '')))}</td>"

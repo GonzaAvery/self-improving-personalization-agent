@@ -70,14 +70,14 @@ class Policy(BaseModel):
 
     def behavior_dict(self) -> dict[str, object]:
         """Identity of the control surface. Version labels and notes are excluded."""
-        data = self.model_dump(mode="json")
-        data.pop("version", None)
-        data.pop("notes", None)
-        return data
+        behavior = self.model_dump(mode="json")
+        behavior.pop("version", None)
+        behavior.pop("notes", None)
+        return behavior
 
     def content_hash(self) -> str:
-        payload = json.dumps(self.behavior_dict(), sort_keys=True, separators=(",", ":"))
-        return hashlib.sha256(payload.encode()).hexdigest()
+        canonical = json.dumps(self.behavior_dict(), sort_keys=True, separators=(",", ":"))
+        return hashlib.sha256(canonical.encode()).hexdigest()
 
 
 def load_policy(path: Path) -> Policy:

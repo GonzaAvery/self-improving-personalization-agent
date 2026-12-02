@@ -15,7 +15,7 @@ from sipa.config import AppConfig
 from sipa.domain.metrics import PRIMARY_METRIC
 from sipa.eval.acceptance import judge_acceptance, judge_canary
 from sipa.eval.budget import budget_cap, require_equal_caps
-from sipa.eval.harness import EvalResult, evaluate_policy
+from sipa.eval.harness import ArmScore, evaluate_policy
 from sipa.eval.splits import Split, splits_from_config
 from sipa.improve.attribution import AttributionView, attribute
 from sipa.improve.proposer import Candidate, propose
@@ -84,16 +84,16 @@ class EvalCache:
     def __init__(self, world: World, provider: LLMProvider) -> None:
         self._world = world
         self._provider = provider
-        self._store: dict[tuple[str, str, int], EvalResult] = {}
+        self._store: dict[tuple[str, str, int], ArmScore] = {}
 
-    def get(self, policy: Policy, split: Split, cap: int) -> EvalResult:
+    def get(self, policy: Policy, split: Split, cap: int) -> ArmScore:
         key = (policy.content_hash(), split.name, cap)
         cached = self._store.get(key)
         if cached is not None:
             return cached
-        result = evaluate_policy(self._world, policy, self._provider, split, cap)
-        self._store[key] = result
-        return result
+        scored = evaluate_policy(self._world, policy, self._provider, split, cap)
+        self._store[key] = scored
+        return scored
 
 
 def run_improvement(
@@ -118,12 +118,14 @@ def run_improvement(
         parent_version = active.version
         print(f"generation {generation}: active {parent_version}", flush=True)
         develop = cache.get(active, splits["develop"], _cap(cfg, splits["develop"]))
-        views = [_view(row) for row in develop.records]
+        views = [_episode_view(episode) for episode in develop.records]
         counts = attribute(views)
         if initial_counts is None:
             initial_counts = dict(counts)
         candidates = propose(active, counts, generation=generation)
-        novel = [item for item in candidates if item.policy.content_hash() not in tried]
+        novel = [
+            candidate for candidate in candidates if candidate.policy.content_hash() not in tried
+        ]
         if not novel:
             changes.append(
                 _not_scored(
@@ -143,43 +145,43 @@ def run_improvement(
         evaluated = _evaluate_generation(cfg, cache, splits, active, novel)
         promoted_id = _select(evaluated)
         if promoted_id is not None:
-            winner = next(item for item in evaluated if item.candidate.id == promoted_id)
+            winner = next(trial for trial in evaluated if trial.candidate.id == promoted_id)
             active = winner.candidate.policy.model_copy(
                 update={"version": f"v{len(versions)}"}, deep=True
             )
             versions.append(active)
-        for item in evaluated:
-            decision, reasons = _decision_for(item, promoted_id)
+        for trial in evaluated:
+            decision, reasons = _decision_for(trial, promoted_id)
             changes.append(
                 ChangeRecord(
                     generation=generation,
-                    candidate_id=item.candidate.id,
+                    candidate_id=trial.candidate.id,
                     parent_version=parent_version,
-                    change_type=item.candidate.change_type,
-                    intent=item.candidate.intent,
-                    description=item.candidate.description,
-                    targets=item.candidate.targets,
+                    change_type=trial.candidate.change_type,
+                    intent=trial.candidate.intent,
+                    description=trial.candidate.description,
+                    targets=trial.candidate.targets,
                     decision=decision,
                     reasons=reasons,
-                    budget_cap=item.budget_cap,
-                    tokens_incumbent=item.accept_incumbent.tokens_charged,
-                    tokens_candidate=item.accept_candidate.tokens_charged,
-                    metrics_incumbent=item.accept_incumbent.metrics,
-                    metrics_candidate=item.accept_candidate.metrics,
-                    primary_relative=item.accept_judgment.primary_relative,
+                    budget_cap=trial.budget_cap,
+                    tokens_incumbent=trial.accept_incumbent.tokens_charged,
+                    tokens_candidate=trial.accept_candidate.tokens_charged,
+                    metrics_incumbent=trial.accept_incumbent.metrics,
+                    metrics_candidate=trial.accept_candidate.metrics,
+                    primary_relative=trial.accept_judgment.primary_relative,
                     canary_metrics_incumbent=(
-                        None if item.canary_incumbent is None else item.canary_incumbent.metrics
+                        None if trial.canary_incumbent is None else trial.canary_incumbent.metrics
                     ),
                     canary_metrics_candidate=(
-                        None if item.canary_candidate is None else item.canary_candidate.metrics
+                        None if trial.canary_candidate is None else trial.canary_candidate.metrics
                     ),
                     active_after=active.version,
-                    policy_hash=item.candidate.policy.content_hash(),
+                    policy_hash=trial.candidate.policy.content_hash(),
                 )
             )
 
     final_develop = cache.get(active, splits["develop"], _cap(cfg, splits["develop"]))
-    final_counts = attribute([_view(row) for row in final_develop.records])
+    final_counts = attribute([_episode_view(episode) for episode in final_develop.records])
     return ImprovementRun(
         active=active,
         versions=versions,
@@ -190,16 +192,16 @@ def run_improvement(
 
 
 @dataclass
-class _Evaluated:
+class _Trial:
     candidate: Candidate
     budget_cap: int
-    accept_incumbent: EvalResult
-    accept_candidate: EvalResult
+    accept_incumbent: ArmScore
+    accept_candidate: ArmScore
     accept_judgment_ok: bool
     accept_judgment_reasons: list[str]
     accept_judgment_relative: float
-    canary_incumbent: EvalResult | None
-    canary_candidate: EvalResult | None
+    canary_incumbent: ArmScore | None
+    canary_candidate: ArmScore | None
     canary_ok: bool | None
     canary_reasons: list[str]
 
@@ -219,11 +221,11 @@ def _evaluate_generation(
     splits: dict[str, Split],
     incumbent: Policy,
     candidates: list[Candidate],
-) -> list[_Evaluated]:
+) -> list[_Trial]:
     accept_cap = _cap(cfg, splits["accept"])
     canary_cap = _cap(cfg, splits["canary"])
     accept_incumbent = cache.get(incumbent, splits["accept"], accept_cap)
-    evaluated: list[_Evaluated] = []
+    evaluated: list[_Trial] = []
     for candidate in candidates:
         accept_candidate = cache.get(candidate.policy, splits["accept"], accept_cap)
         require_equal_caps(accept_incumbent.budget_cap, accept_candidate.budget_cap, accept_cap)
@@ -232,8 +234,8 @@ def _evaluate_generation(
         judgment = judge_acceptance(
             accept_incumbent.metrics, accept_candidate.metrics, cfg.acceptance
         )
-        canary_incumbent: EvalResult | None = None
-        canary_candidate: EvalResult | None = None
+        canary_incumbent: ArmScore | None = None
+        canary_candidate: ArmScore | None = None
         canary_ok: bool | None = None
         canary_reasons: list[str] = []
         if judgment.ok:
@@ -248,7 +250,7 @@ def _evaluate_generation(
             canary_ok = canary_judgment.ok
             canary_reasons = list(canary_judgment.reasons)
         evaluated.append(
-            _Evaluated(
+            _Trial(
                 candidate=candidate,
                 budget_cap=accept_cap,
                 accept_incumbent=accept_incumbent,
@@ -265,28 +267,28 @@ def _evaluate_generation(
     return evaluated
 
 
-def _select(evaluated: list[_Evaluated]) -> str | None:
+def _select(evaluated: list[_Trial]) -> str | None:
     """Id of the candidate to promote, or None. Spec §6.4."""
-    survivors = [item for item in evaluated if item.accept_judgment_ok and item.canary_ok]
+    survivors = [trial for trial in evaluated if trial.accept_judgment_ok and trial.canary_ok]
     if not survivors:
         return None
     survivors.sort(
-        key=lambda item: (
-            -item.accept_judgment_relative,
-            item.accept_candidate.metrics["safety_violation_rate"],
-            item.candidate.id,
+        key=lambda trial: (
+            -trial.accept_judgment_relative,
+            trial.accept_candidate.metrics["safety_violation_rate"],
+            trial.candidate.id,
         )
     )
     return survivors[0].candidate.id
 
 
-def _decision_for(item: _Evaluated, promoted_id: str | None) -> tuple[str, list[str]]:
-    if not item.accept_judgment_ok:
-        return "rejected", list(item.accept_judgment_reasons)
-    if item.canary_ok is False:
-        return "rolled_back", list(item.canary_reasons) or ["canary_failed"]
-    if item.candidate.id == promoted_id:
-        return "accepted", [f"primary_relative:{item.accept_judgment_relative:.6f}"]
+def _decision_for(trial: _Trial, promoted_id: str | None) -> tuple[str, list[str]]:
+    if not trial.accept_judgment_ok:
+        return "rejected", list(trial.accept_judgment_reasons)
+    if trial.canary_ok is False:
+        return "rolled_back", list(trial.canary_reasons) or ["canary_failed"]
+    if trial.candidate.id == promoted_id:
+        return "accepted", [f"primary_relative:{trial.accept_judgment_relative:.6f}"]
     return "rejected", [f"not_selected_lower_gain_than:{promoted_id}"]
 
 
@@ -325,30 +327,30 @@ def _cap(cfg: AppConfig, split: Split) -> int:
     return budget_cap(cfg.n_users, split.end, cfg.budget.per_call_token_allowance)
 
 
-def _view(row: object) -> AttributionView:
+def _episode_view(episode: object) -> AttributionView:
     # Local import keeps the metrics type explicit without a cycle.
     from sipa.domain.metrics import ScoredEpisode
 
-    if not isinstance(row, ScoredEpisode):
+    if not isinstance(episode, ScoredEpisode):
         raise TypeError("attribution views are built only from scored episodes")
     return AttributionView(
-        user_id=row.user_id,
-        day=row.day,
-        action_id=row.action_id,
-        parsed=row.parsed,
-        abstained=row.abstained,
-        adhered=row.adhered,
-        safety_violation=row.safety_violation,
-        constraint_miss=row.constraint_miss,
-        repeat_failure=row.repeat_failure,
-        sleep_hours=row.sleep_hours,
-        soreness=row.soreness,
-        stress=row.stress,
-        load_ratio=row.load_ratio,
-        protein_adherence=row.protein_adherence,
-        injury=row.injury,
+        user_id=episode.user_id,
+        day=episode.day,
+        action_id=episode.action_id,
+        parsed=episode.parsed,
+        abstained=episode.abstained,
+        adhered=episode.adhered,
+        safety_violation=episode.safety_violation,
+        constraint_miss=episode.constraint_miss,
+        repeat_failure=episode.repeat_failure,
+        sleep_hours=episode.sleep_hours,
+        soreness=episode.soreness,
+        stress=episode.stress,
+        load_ratio=episode.load_ratio,
+        protein_adherence=episode.protein_adherence,
+        injury=episode.injury,
     )
 
 
-def primary_of(result: EvalResult) -> float:
-    return result.metrics[PRIMARY_METRIC]
+def primary_score(score: ArmScore) -> float:
+    return score.metrics[PRIMARY_METRIC]
