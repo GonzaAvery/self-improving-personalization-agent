@@ -65,7 +65,7 @@ The safety rules in `sipa/domain/safety.py` use visible fields. The metric and a
 
 `self_consistency` is three charged samples of v0 under the same cap as every other arm. On the deterministic interpreter the three samples agree, so the vote matches v0 until the cap runs out. The single-model baseline is the one-call agent. Domain references (no action, random, popular, rest, rule coach) are additional. Decision D5.
 
-The owner's success criterion of improvement across at least five cycles is not met. The committed run is four generations and one acceptance. Decision D9.
+The 30 November study did not meet the owner's five-cycle bar (decision D9). The 3 December study runs five generations and accepts five modest edits. The gate is still 2% / 2%. Decision D13 in `specs/decisions/2026-12-03.md`.
 
 Routing in this code is the safety and time-budget switch, not a choice between a cheap model and a strong model. Decision D6.
 

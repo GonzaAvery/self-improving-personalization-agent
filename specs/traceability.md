@@ -4,7 +4,7 @@ Owner specification: `specs/v1.0-self-improving-personalization-agent.docx` and 
 
 Implementation contract: `specs/v1.0-self-improving-personalization-agent.md`.
 
-Departures: `specs/decisions/2026-11-30.md`.
+Departures: `specs/decisions/2026-11-30.md` and `specs/decisions/2026-12-03.md`.
 
 | Spec | Module | Test |
 | --- | --- | --- |

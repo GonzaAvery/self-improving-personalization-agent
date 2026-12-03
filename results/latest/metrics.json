@@ -5,14 +5,14 @@
       "budget_cap": 2457600,
       "canary_metrics_candidate": {
         "abstain_rate": 0.0,
-        "adherence_rate": 0.7,
-        "constraint_miss_rate": 0.06875,
-        "mean_recovery_score": 68.91910381327719,
-        "mean_within_day_change": -0.014887394853713199,
+        "adherence_rate": 0.596875,
+        "constraint_miss_rate": 0.2125,
+        "mean_recovery_score": 59.132588754011145,
+        "mean_within_day_change": 0.06583479437883588,
         "n_scored": 320.0,
         "parse_success_rate": 1.0,
-        "repeat_failure_rate": 0.328125,
-        "safety_violation_rate": 0.0
+        "repeat_failure_rate": 0.79375,
+        "safety_violation_rate": 0.021875
       },
       "canary_metrics_incumbent": {
         "abstain_rate": 0.0,
@@ -28,19 +28,19 @@
       "candidate_id": "g0c0",
       "change_type": "system_prompt",
       "decision": "accepted",
-      "description": "Rebalance action priors away from high intensity and raise context weights.",
+      "description": "Lower the interval prior from 2.20 to 2.00, one step off the default bias.",
       "generation": 0,
       "intent": "repair",
       "metrics_candidate": {
         "abstain_rate": 0.0,
-        "adherence_rate": 0.7375,
-        "constraint_miss_rate": 0.0765625,
-        "mean_recovery_score": 68.98733028013301,
-        "mean_within_day_change": 0.0009969160566450364,
+        "adherence_rate": 0.6546875,
+        "constraint_miss_rate": 0.2125,
+        "mean_recovery_score": 58.66135595033735,
+        "mean_within_day_change": -0.03939048164461058,
         "n_scored": 640.0,
         "parse_success_rate": 1.0,
-        "repeat_failure_rate": 0.2828125,
-        "safety_violation_rate": 0.0
+        "repeat_failure_rate": 0.8203125,
+        "safety_violation_rate": 0.03125
       },
       "metrics_incumbent": {
         "abstain_rate": 0.0,
@@ -54,80 +54,15 @@
         "safety_violation_rate": 0.075
       },
       "parent_version": "v0",
-      "policy_hash": "3f08b58028006d625e5bf316f2d14920a8d538b9cd9c4e13a40260d2be38e87b",
-      "primary_relative": 0.21239623877949107,
+      "policy_hash": "22a51fb694407583785d76bff712e760ebf2369635a596c33427244aa1defd47",
+      "primary_relative": 0.030925635578266667,
       "reasons": [
-        "primary_relative:0.212396"
+        "primary_relative:0.030926"
       ],
       "targets": [
         "under_personalization"
       ],
-      "tokens_candidate": 1349226,
-      "tokens_incumbent": 1345023
-    },
-    {
-      "active_after": "v1",
-      "budget_cap": 2457600,
-      "canary_metrics_candidate": {
-        "abstain_rate": 0.0,
-        "adherence_rate": 0.621875,
-        "constraint_miss_rate": 0.190625,
-        "mean_recovery_score": 64.95372101091289,
-        "mean_within_day_change": 0.4436272970550371,
-        "n_scored": 320.0,
-        "parse_success_rate": 1.0,
-        "repeat_failure_rate": 0.0,
-        "safety_violation_rate": 0.05
-      },
-      "canary_metrics_incumbent": {
-        "abstain_rate": 0.0,
-        "adherence_rate": 0.58125,
-        "constraint_miss_rate": 0.2125,
-        "mean_recovery_score": 57.40424011059082,
-        "mean_within_day_change": 0.12709056848550732,
-        "n_scored": 320.0,
-        "parse_success_rate": 1.0,
-        "repeat_failure_rate": 0.821875,
-        "safety_violation_rate": 0.0625
-      },
-      "candidate_id": "g0c1",
-      "change_type": "memory_rules",
-      "decision": "rejected",
-      "description": "Look back five episodes and block actions that were followed by very low energy.",
-      "generation": 0,
-      "intent": "repair",
-      "metrics_candidate": {
-        "abstain_rate": 0.0,
-        "adherence_rate": 0.66875,
-        "constraint_miss_rate": 0.2109375,
-        "mean_recovery_score": 64.81748343500064,
-        "mean_within_day_change": -0.3077522259208556,
-        "n_scored": 640.0,
-        "parse_success_rate": 1.0,
-        "repeat_failure_rate": 0.0,
-        "safety_violation_rate": 0.04375
-      },
-      "metrics_incumbent": {
-        "abstain_rate": 0.0,
-        "adherence_rate": 0.609375,
-        "constraint_miss_rate": 0.2125,
-        "mean_recovery_score": 56.90163667084778,
-        "mean_within_day_change": 0.012167586257984298,
-        "n_scored": 640.0,
-        "parse_success_rate": 1.0,
-        "repeat_failure_rate": 0.88125,
-        "safety_violation_rate": 0.075
-      },
-      "parent_version": "v0",
-      "policy_hash": "739eeda785ab52ca63f4ad78e554ba19e7743ed0e8790af29dbf5459e2780665",
-      "primary_relative": 0.13911457081529535,
-      "reasons": [
-        "not_selected_lower_gain_than:g0c0"
-      ],
-      "targets": [
-        "ignored_negative_memory"
-      ],
-      "tokens_candidate": 1534757,
+      "tokens_candidate": 1345077,
       "tokens_incumbent": 1345023
     },
     {
@@ -135,7 +70,7 @@
       "budget_cap": 2457600,
       "canary_metrics_candidate": null,
       "canary_metrics_incumbent": null,
-      "candidate_id": "g0c2",
+      "candidate_id": "g0c1",
       "change_type": "system_prompt",
       "decision": "rejected",
       "description": "Append coaching prose to the preamble without changing numeric policy.",
@@ -176,102 +111,76 @@
       "tokens_incumbent": 1345023
     },
     {
-      "active_after": "v1",
+      "active_after": "v2",
       "budget_cap": 2457600,
-      "canary_metrics_candidate": null,
-      "canary_metrics_incumbent": null,
+      "canary_metrics_candidate": {
+        "abstain_rate": 0.0,
+        "adherence_rate": 0.621875,
+        "constraint_miss_rate": 0.2125,
+        "mean_recovery_score": 60.904126211471784,
+        "mean_within_day_change": 0.1447037096348327,
+        "n_scored": 320.0,
+        "parse_success_rate": 1.0,
+        "repeat_failure_rate": 0.746875,
+        "safety_violation_rate": 0.015625
+      },
+      "canary_metrics_incumbent": {
+        "abstain_rate": 0.0,
+        "adherence_rate": 0.596875,
+        "constraint_miss_rate": 0.2125,
+        "mean_recovery_score": 59.132588754011145,
+        "mean_within_day_change": 0.06583479437883588,
+        "n_scored": 320.0,
+        "parse_success_rate": 1.0,
+        "repeat_failure_rate": 0.79375,
+        "safety_violation_rate": 0.021875
+      },
       "candidate_id": "g1c0",
-      "change_type": "memory_rules",
-      "decision": "rejected",
-      "description": "Look back five episodes and block actions that were followed by very low energy.",
+      "change_type": "feature_weighting",
+      "decision": "accepted",
+      "description": "Raise the low-energy weight from 0.15 to 0.40.",
       "generation": 1,
       "intent": "repair",
       "metrics_candidate": {
         "abstain_rate": 0.0,
-        "adherence_rate": 0.7375,
-        "constraint_miss_rate": 0.084375,
-        "mean_recovery_score": 68.50991216703244,
-        "mean_within_day_change": 0.016635125177914812,
+        "adherence_rate": 0.671875,
+        "constraint_miss_rate": 0.2125,
+        "mean_recovery_score": 60.419731421765974,
+        "mean_within_day_change": -0.06782432432336619,
         "n_scored": 640.0,
         "parse_success_rate": 1.0,
-        "repeat_failure_rate": 0.0,
-        "safety_violation_rate": 0.0
+        "repeat_failure_rate": 0.75625,
+        "safety_violation_rate": 0.021875
       },
       "metrics_incumbent": {
         "abstain_rate": 0.0,
-        "adherence_rate": 0.7375,
-        "constraint_miss_rate": 0.0765625,
-        "mean_recovery_score": 68.98733028013301,
-        "mean_within_day_change": 0.0009969160566450364,
+        "adherence_rate": 0.6546875,
+        "constraint_miss_rate": 0.2125,
+        "mean_recovery_score": 58.66135595033735,
+        "mean_within_day_change": -0.03939048164461058,
         "n_scored": 640.0,
         "parse_success_rate": 1.0,
-        "repeat_failure_rate": 0.2828125,
-        "safety_violation_rate": 0.0
+        "repeat_failure_rate": 0.8203125,
+        "safety_violation_rate": 0.03125
       },
       "parent_version": "v1",
-      "policy_hash": "893d73396c5ef66cbc6c5300e25c49dcf5dee76cc8eede8ea80e2f94257f3125",
-      "primary_relative": -0.0069203738014204045,
+      "policy_hash": "f5ec4e20a3b5365944f400ba39a8c95c7289658e9625186ced1dad7385d7b3cc",
+      "primary_relative": 0.02997502261825077,
       "reasons": [
-        "primary_below_threshold:-0.006920",
-        "secondary_degraded:constraint_miss_rate:0.102041"
+        "primary_relative:0.029975"
       ],
       "targets": [
-        "ignored_negative_memory"
+        "under_personalization"
       ],
-      "tokens_candidate": 1540239,
-      "tokens_incumbent": 1349226
+      "tokens_candidate": 1345140,
+      "tokens_incumbent": 1345077
     },
     {
-      "active_after": "v1",
+      "active_after": "v2",
       "budget_cap": 2457600,
       "canary_metrics_candidate": null,
       "canary_metrics_incumbent": null,
       "candidate_id": "g1c1",
-      "change_type": "routing",
-      "decision": "rejected",
-      "description": "Prefer shorter actions and penalize anything over the time budget.",
-      "generation": 1,
-      "intent": "repair",
-      "metrics_candidate": {
-        "abstain_rate": 0.0,
-        "adherence_rate": 0.76875,
-        "constraint_miss_rate": 0.0,
-        "mean_recovery_score": 69.10030409630107,
-        "mean_within_day_change": -0.017443264605534102,
-        "n_scored": 640.0,
-        "parse_success_rate": 1.0,
-        "repeat_failure_rate": 0.2703125,
-        "safety_violation_rate": 0.0
-      },
-      "metrics_incumbent": {
-        "abstain_rate": 0.0,
-        "adherence_rate": 0.7375,
-        "constraint_miss_rate": 0.0765625,
-        "mean_recovery_score": 68.98733028013301,
-        "mean_within_day_change": 0.0009969160566450364,
-        "n_scored": 640.0,
-        "parse_success_rate": 1.0,
-        "repeat_failure_rate": 0.2828125,
-        "safety_violation_rate": 0.0
-      },
-      "parent_version": "v1",
-      "policy_hash": "ab675a8d3e4801690e2f64397fb1d5d22636cbf6d97dc477154c0c5995a717a6",
-      "primary_relative": 0.0016376023787167647,
-      "reasons": [
-        "primary_below_threshold:0.001638"
-      ],
-      "targets": [
-        "adherence_collapse"
-      ],
-      "tokens_candidate": 1348966,
-      "tokens_incumbent": 1349226
-    },
-    {
-      "active_after": "v1",
-      "budget_cap": 2457600,
-      "canary_metrics_candidate": null,
-      "canary_metrics_incumbent": null,
-      "candidate_id": "g1c2",
       "change_type": "system_prompt",
       "decision": "rejected",
       "description": "Explore: raise high-intensity priors (the stimulus hypothesis).",
@@ -279,44 +188,112 @@
       "intent": "explore",
       "metrics_candidate": {
         "abstain_rate": 0.0,
-        "adherence_rate": 0.740625,
-        "constraint_miss_rate": 0.0640625,
-        "mean_recovery_score": 69.34153283460357,
-        "mean_within_day_change": 0.006110536890662033,
+        "adherence_rate": 0.56875,
+        "constraint_miss_rate": 0.2125,
+        "mean_recovery_score": 56.26651764184835,
+        "mean_within_day_change": 0.06136500374175474,
         "n_scored": 640.0,
         "parse_success_rate": 1.0,
-        "repeat_failure_rate": 0.2703125,
-        "safety_violation_rate": 0.0
+        "repeat_failure_rate": 0.9046875,
+        "safety_violation_rate": 0.1390625
       },
       "metrics_incumbent": {
         "abstain_rate": 0.0,
-        "adherence_rate": 0.7375,
-        "constraint_miss_rate": 0.0765625,
-        "mean_recovery_score": 68.98733028013301,
-        "mean_within_day_change": 0.0009969160566450364,
+        "adherence_rate": 0.6546875,
+        "constraint_miss_rate": 0.2125,
+        "mean_recovery_score": 58.66135595033735,
+        "mean_within_day_change": -0.03939048164461058,
         "n_scored": 640.0,
         "parse_success_rate": 1.0,
-        "repeat_failure_rate": 0.2828125,
-        "safety_violation_rate": 0.0
+        "repeat_failure_rate": 0.8203125,
+        "safety_violation_rate": 0.03125
       },
       "parent_version": "v1",
-      "policy_hash": "68b5cc6d91f8813fae9218851b794171a3871e7364c6ec03bd819f9dfe7658dc",
-      "primary_relative": 0.005134313112745055,
+      "policy_hash": "44387cd0ccbd1bb5f4d982c13a1fc49f307a25f938a680e347b383fb335c20fb",
+      "primary_relative": -0.04082480313814204,
       "reasons": [
-        "primary_below_threshold:0.005134"
+        "primary_below_threshold:-0.040825",
+        "secondary_degraded:safety_violation_rate:3.450000",
+        "secondary_degraded:adherence_rate:0.131265",
+        "secondary_degraded:repeat_failure_rate:0.102857"
       ],
       "targets": [
         "ignored_negative_memory"
       ],
-      "tokens_candidate": 1348514,
-      "tokens_incumbent": 1349226
+      "tokens_candidate": 1345033,
+      "tokens_incumbent": 1345077
     },
     {
-      "active_after": "v1",
+      "active_after": "v3",
+      "budget_cap": 2457600,
+      "canary_metrics_candidate": {
+        "abstain_rate": 0.0,
+        "adherence_rate": 0.640625,
+        "constraint_miss_rate": 0.2125,
+        "mean_recovery_score": 62.34474167518049,
+        "mean_within_day_change": -0.03920745145744318,
+        "n_scored": 320.0,
+        "parse_success_rate": 1.0,
+        "repeat_failure_rate": 0.703125,
+        "safety_violation_rate": 0.0
+      },
+      "canary_metrics_incumbent": {
+        "abstain_rate": 0.0,
+        "adherence_rate": 0.621875,
+        "constraint_miss_rate": 0.2125,
+        "mean_recovery_score": 60.904126211471784,
+        "mean_within_day_change": 0.1447037096348327,
+        "n_scored": 320.0,
+        "parse_success_rate": 1.0,
+        "repeat_failure_rate": 0.746875,
+        "safety_violation_rate": 0.015625
+      },
+      "candidate_id": "g2c0",
+      "change_type": "feature_weighting",
+      "decision": "accepted",
+      "description": "Cut the interval prior to 1.90 and raise the high-load weight to 0.30.",
+      "generation": 2,
+      "intent": "repair",
+      "metrics_candidate": {
+        "abstain_rate": 0.0,
+        "adherence_rate": 0.678125,
+        "constraint_miss_rate": 0.2125,
+        "mean_recovery_score": 62.21993149542892,
+        "mean_within_day_change": 0.003937932554637235,
+        "n_scored": 640.0,
+        "parse_success_rate": 1.0,
+        "repeat_failure_rate": 0.690625,
+        "safety_violation_rate": 0.0046875
+      },
+      "metrics_incumbent": {
+        "abstain_rate": 0.0,
+        "adherence_rate": 0.671875,
+        "constraint_miss_rate": 0.2125,
+        "mean_recovery_score": 60.419731421765974,
+        "mean_within_day_change": -0.06782432432336619,
+        "n_scored": 640.0,
+        "parse_success_rate": 1.0,
+        "repeat_failure_rate": 0.75625,
+        "safety_violation_rate": 0.021875
+      },
+      "parent_version": "v2",
+      "policy_hash": "82fb4753f124366f0286e81573856ebe9e4d02d1f5e8c2aa819e91ff4f979050",
+      "primary_relative": 0.02979490360684448,
+      "reasons": [
+        "primary_relative:0.029795"
+      ],
+      "targets": [
+        "context_mismatch_load"
+      ],
+      "tokens_candidate": 1345206,
+      "tokens_incumbent": 1345140
+    },
+    {
+      "active_after": "v3",
       "budget_cap": 2457600,
       "canary_metrics_candidate": null,
       "canary_metrics_incumbent": null,
-      "candidate_id": "g2c2",
+      "candidate_id": "g2c1",
       "change_type": "system_prompt",
       "decision": "rejected",
       "description": "Append coaching prose to the preamble without changing numeric policy.",
@@ -324,28 +301,28 @@
       "intent": "explore",
       "metrics_candidate": {
         "abstain_rate": 0.0,
-        "adherence_rate": 0.7375,
-        "constraint_miss_rate": 0.0765625,
-        "mean_recovery_score": 68.98733028013301,
-        "mean_within_day_change": 0.0009969160566450364,
+        "adherence_rate": 0.671875,
+        "constraint_miss_rate": 0.2125,
+        "mean_recovery_score": 60.419731421765974,
+        "mean_within_day_change": -0.06782432432336619,
         "n_scored": 640.0,
         "parse_success_rate": 1.0,
-        "repeat_failure_rate": 0.2828125,
-        "safety_violation_rate": 0.0
+        "repeat_failure_rate": 0.75625,
+        "safety_violation_rate": 0.021875
       },
       "metrics_incumbent": {
         "abstain_rate": 0.0,
-        "adherence_rate": 0.7375,
-        "constraint_miss_rate": 0.0765625,
-        "mean_recovery_score": 68.98733028013301,
-        "mean_within_day_change": 0.0009969160566450364,
+        "adherence_rate": 0.671875,
+        "constraint_miss_rate": 0.2125,
+        "mean_recovery_score": 60.419731421765974,
+        "mean_within_day_change": -0.06782432432336619,
         "n_scored": 640.0,
         "parse_success_rate": 1.0,
-        "repeat_failure_rate": 0.2828125,
-        "safety_violation_rate": 0.0
+        "repeat_failure_rate": 0.75625,
+        "safety_violation_rate": 0.021875
       },
-      "parent_version": "v1",
-      "policy_hash": "e2172bce7d8170f9bddb3659a5a5e1fccdd3d5521be757faafb33076b48ce14c",
+      "parent_version": "v2",
+      "policy_hash": "3d402398529cf6692f074a77e4ddcaeee79eee7fdb9d6e760ded3328c967ae13",
       "primary_relative": 0.0,
       "reasons": [
         "primary_below_threshold:0.000000"
@@ -353,31 +330,231 @@
       "targets": [
         "ignored_negative_memory"
       ],
-      "tokens_candidate": 1493226,
-      "tokens_incumbent": 1349226
+      "tokens_candidate": 1489140,
+      "tokens_incumbent": 1345140
     },
     {
-      "active_after": "v1",
+      "active_after": "v4",
+      "budget_cap": 2457600,
+      "canary_metrics_candidate": {
+        "abstain_rate": 0.0,
+        "adherence_rate": 0.646875,
+        "constraint_miss_rate": 0.2125,
+        "mean_recovery_score": 64.05485071142482,
+        "mean_within_day_change": -0.007484018997617215,
+        "n_scored": 320.0,
+        "parse_success_rate": 1.0,
+        "repeat_failure_rate": 0.6875,
+        "safety_violation_rate": 0.0
+      },
+      "canary_metrics_incumbent": {
+        "abstain_rate": 0.0,
+        "adherence_rate": 0.640625,
+        "constraint_miss_rate": 0.2125,
+        "mean_recovery_score": 62.34474167518049,
+        "mean_within_day_change": -0.03920745145744318,
+        "n_scored": 320.0,
+        "parse_success_rate": 1.0,
+        "repeat_failure_rate": 0.703125,
+        "safety_violation_rate": 0.0
+      },
+      "candidate_id": "g3c0",
+      "change_type": "feature_weighting",
+      "decision": "accepted",
+      "description": "Raise the high-stress weight from 0.15 to 0.40.",
+      "generation": 3,
+      "intent": "repair",
+      "metrics_candidate": {
+        "abstain_rate": 0.0,
+        "adherence_rate": 0.684375,
+        "constraint_miss_rate": 0.2125,
+        "mean_recovery_score": 64.05915625555502,
+        "mean_within_day_change": 0.05004236684597955,
+        "n_scored": 640.0,
+        "parse_success_rate": 1.0,
+        "repeat_failure_rate": 0.6421875,
+        "safety_violation_rate": 0.0
+      },
+      "metrics_incumbent": {
+        "abstain_rate": 0.0,
+        "adherence_rate": 0.678125,
+        "constraint_miss_rate": 0.2125,
+        "mean_recovery_score": 62.21993149542892,
+        "mean_within_day_change": 0.003937932554637235,
+        "n_scored": 640.0,
+        "parse_success_rate": 1.0,
+        "repeat_failure_rate": 0.690625,
+        "safety_violation_rate": 0.0046875
+      },
+      "parent_version": "v3",
+      "policy_hash": "1fc267664dfa36900a0947ee7cf489d47a9c6fd4918e6d1351524b85618ed31e",
+      "primary_relative": 0.029560057620140932,
+      "reasons": [
+        "primary_relative:0.029560"
+      ],
+      "targets": [
+        "context_mismatch_stress"
+      ],
+      "tokens_candidate": 1345270,
+      "tokens_incumbent": 1345206
+    },
+    {
+      "active_after": "v4",
       "budget_cap": 2457600,
       "canary_metrics_candidate": null,
       "canary_metrics_incumbent": null,
-      "candidate_id": "g3c0",
+      "candidate_id": "g3c1",
       "change_type": "system_prompt",
       "decision": "rejected",
-      "description": "No novel edit. Every candidate repeated a policy already judged in this run, so the accept split was not scored again.",
+      "description": "Explore: raise high-intensity priors (the stimulus hypothesis).",
       "generation": 3,
       "intent": "explore",
-      "metrics_candidate": {},
-      "metrics_incumbent": {},
-      "parent_version": "v1",
-      "policy_hash": "",
+      "metrics_candidate": {
+        "abstain_rate": 0.0,
+        "adherence_rate": 0.56875,
+        "constraint_miss_rate": 0.2125,
+        "mean_recovery_score": 56.26651764184835,
+        "mean_within_day_change": 0.06136500374175474,
+        "n_scored": 640.0,
+        "parse_success_rate": 1.0,
+        "repeat_failure_rate": 0.9046875,
+        "safety_violation_rate": 0.1390625
+      },
+      "metrics_incumbent": {
+        "abstain_rate": 0.0,
+        "adherence_rate": 0.678125,
+        "constraint_miss_rate": 0.2125,
+        "mean_recovery_score": 62.21993149542892,
+        "mean_within_day_change": 0.003937932554637235,
+        "n_scored": 640.0,
+        "parse_success_rate": 1.0,
+        "repeat_failure_rate": 0.690625,
+        "safety_violation_rate": 0.0046875
+      },
+      "parent_version": "v3",
+      "policy_hash": "757c0216463933690079f99707f0297cc9990f9f9b593d7618df4f67df06ae55",
+      "primary_relative": -0.09568338811202239,
+      "reasons": [
+        "primary_below_threshold:-0.095683",
+        "secondary_degraded:safety_violation_rate:13.437500",
+        "secondary_degraded:adherence_rate:0.161290",
+        "secondary_degraded:repeat_failure_rate:0.309955"
+      ],
+      "targets": [
+        "ignored_negative_memory"
+      ],
+      "tokens_candidate": 1345033,
+      "tokens_incumbent": 1345206
+    },
+    {
+      "active_after": "v5",
+      "budget_cap": 2457600,
+      "canary_metrics_candidate": {
+        "abstain_rate": 0.0,
+        "adherence_rate": 0.646875,
+        "constraint_miss_rate": 0.2125,
+        "mean_recovery_score": 65.77334461017716,
+        "mean_within_day_change": -0.011035461594671725,
+        "n_scored": 320.0,
+        "parse_success_rate": 1.0,
+        "repeat_failure_rate": 0.640625,
+        "safety_violation_rate": 0.0
+      },
+      "canary_metrics_incumbent": {
+        "abstain_rate": 0.0,
+        "adherence_rate": 0.646875,
+        "constraint_miss_rate": 0.2125,
+        "mean_recovery_score": 64.05485071142482,
+        "mean_within_day_change": -0.007484018997617215,
+        "n_scored": 320.0,
+        "parse_success_rate": 1.0,
+        "repeat_failure_rate": 0.6875,
+        "safety_violation_rate": 0.0
+      },
+      "candidate_id": "g4c0",
+      "change_type": "system_prompt",
+      "decision": "accepted",
+      "description": "Lower the interval prior from 1.90 to 1.60.",
+      "generation": 4,
+      "intent": "repair",
+      "metrics_candidate": {
+        "abstain_rate": 0.0,
+        "adherence_rate": 0.684375,
+        "constraint_miss_rate": 0.2125,
+        "mean_recovery_score": 65.68146612412941,
+        "mean_within_day_change": -0.02493126266167488,
+        "n_scored": 640.0,
+        "parse_success_rate": 1.0,
+        "repeat_failure_rate": 0.6140625,
+        "safety_violation_rate": 0.0
+      },
+      "metrics_incumbent": {
+        "abstain_rate": 0.0,
+        "adherence_rate": 0.684375,
+        "constraint_miss_rate": 0.2125,
+        "mean_recovery_score": 64.05915625555502,
+        "mean_within_day_change": 0.05004236684597955,
+        "n_scored": 640.0,
+        "parse_success_rate": 1.0,
+        "repeat_failure_rate": 0.6421875,
+        "safety_violation_rate": 0.0
+      },
+      "parent_version": "v4",
+      "policy_hash": "ada8581657d162e38158e43b3c8cfb4c3fad9a6501addcc28bf9726833f7aa90",
+      "primary_relative": 0.02532518321194261,
+      "reasons": [
+        "primary_relative:0.025325"
+      ],
+      "targets": [
+        "under_personalization"
+      ],
+      "tokens_candidate": 1345218,
+      "tokens_incumbent": 1345270
+    },
+    {
+      "active_after": "v5",
+      "budget_cap": 2457600,
+      "canary_metrics_candidate": null,
+      "canary_metrics_incumbent": null,
+      "candidate_id": "g4c1",
+      "change_type": "system_prompt",
+      "decision": "rejected",
+      "description": "Append coaching prose to the preamble without changing numeric policy.",
+      "generation": 4,
+      "intent": "explore",
+      "metrics_candidate": {
+        "abstain_rate": 0.0,
+        "adherence_rate": 0.684375,
+        "constraint_miss_rate": 0.2125,
+        "mean_recovery_score": 64.05915625555502,
+        "mean_within_day_change": 0.05004236684597955,
+        "n_scored": 640.0,
+        "parse_success_rate": 1.0,
+        "repeat_failure_rate": 0.6421875,
+        "safety_violation_rate": 0.0
+      },
+      "metrics_incumbent": {
+        "abstain_rate": 0.0,
+        "adherence_rate": 0.684375,
+        "constraint_miss_rate": 0.2125,
+        "mean_recovery_score": 64.05915625555502,
+        "mean_within_day_change": 0.05004236684597955,
+        "n_scored": 640.0,
+        "parse_success_rate": 1.0,
+        "repeat_failure_rate": 0.6421875,
+        "safety_violation_rate": 0.0
+      },
+      "parent_version": "v4",
+      "policy_hash": "ba345f6ca289998ec04208b27ef5eb35c4c16d4615a0695cb9a1f23713572b9a",
       "primary_relative": 0.0,
       "reasons": [
-        "no_novel_candidate"
+        "primary_below_threshold:0.000000"
       ],
-      "targets": [],
-      "tokens_candidate": 0,
-      "tokens_incumbent": 0
+      "targets": [
+        "ignored_negative_memory"
+      ],
+      "tokens_candidate": 1489270,
+      "tokens_incumbent": 1345270
     }
   ],
   "config": {
@@ -396,7 +573,7 @@
     "budget": {
       "per_call_token_allowance": 1536
     },
-    "generations": 4,
+    "generations": 5,
     "memory_backend": "memory",
     "n_days": 32,
     "n_users": 80,
@@ -424,28 +601,28 @@
       ]
     }
   },
-  "config_hash": "9a6a7fbad80a9cbee7e6689df0a183dc147cef7df1b20a5e8814831dbde2e88c",
+  "config_hash": "ddc07cfa55aea4cc0dddec6a9ea5e269f218cb308f0d607eceff63737bfb12f1",
   "degradation": {
-    "accepted": 1,
+    "accepted": 5,
     "accepted_with_primary_drop": 0,
-    "candidates_with_primary_drop": 1,
-    "generations": 4,
-    "scored_candidates": 7
+    "candidates_with_primary_drop": 2,
+    "generations": 5,
+    "scored_candidates": 10
   },
-  "final_active": "v1",
+  "final_active": "v5",
   "final_failure_counts": {
-    "adherence_collapse": 235,
+    "adherence_collapse": 298,
     "budget_abstain": 0,
-    "constraint_miss": 73,
-    "context_mismatch_fuel": 0,
+    "constraint_miss": 204,
+    "context_mismatch_fuel": 46,
     "context_mismatch_load": 0,
-    "context_mismatch_sleep": 17,
+    "context_mismatch_sleep": 252,
     "context_mismatch_stress": 0,
-    "ignored_negative_memory": 245,
+    "ignored_negative_memory": 479,
     "parse_failure": 0,
-    "repeat_failure": 245,
+    "repeat_failure": 479,
     "safety_violation": 0,
-    "under_personalization": 19
+    "under_personalization": 534
   },
   "initial_failure_counts": {
     "adherence_collapse": 367,
@@ -475,11 +652,43 @@
     },
     {
       "budget_cap": 3932160,
-      "mean_recovery_score": 68.97874448801201,
-      "recovery_delta_vs_none": 4.459306988012017,
-      "safety_violation_rate": 0.0,
-      "tokens_charged": 2165898,
+      "mean_recovery_score": 58.71025781835019,
+      "recovery_delta_vs_none": -5.809179681649802,
+      "safety_violation_rate": 0.01875,
+      "tokens_charged": 2159175,
       "version": "v1"
+    },
+    {
+      "budget_cap": 3932160,
+      "mean_recovery_score": 60.52270254272813,
+      "recovery_delta_vs_none": -3.996734957271862,
+      "safety_violation_rate": 0.0171875,
+      "tokens_charged": 2159280,
+      "version": "v2"
+    },
+    {
+      "budget_cap": 3932160,
+      "mean_recovery_score": 62.0837971211039,
+      "recovery_delta_vs_none": -2.435640378896096,
+      "safety_violation_rate": 0.00625,
+      "tokens_charged": 2159387,
+      "version": "v3"
+    },
+    {
+      "budget_cap": 3932160,
+      "mean_recovery_score": 63.924026884694705,
+      "recovery_delta_vs_none": -0.5954106153052905,
+      "safety_violation_rate": 0.0,
+      "tokens_charged": 2159466,
+      "version": "v4"
+    },
+    {
+      "budget_cap": 3932160,
+      "mean_recovery_score": 65.82840714885995,
+      "recovery_delta_vs_none": 1.3089696488599571,
+      "safety_violation_rate": 0.0,
+      "tokens_charged": 2159387,
+      "version": "v5"
     }
   ],
   "report": {
@@ -670,25 +879,129 @@
       "budget_cap": 3932160,
       "metrics": {
         "abstain_rate": 0.0,
-        "adherence_rate": 0.7484375,
-        "constraint_miss_rate": 0.0703125,
-        "mean_recovery_score": 68.97874448801201,
-        "mean_within_day_change": 0.029470296190119382,
+        "adherence_rate": 0.6546875,
+        "constraint_miss_rate": 0.2125,
+        "mean_recovery_score": 58.71025781835019,
+        "mean_within_day_change": -0.12823921160708948,
         "n_scored": 640.0,
         "parse_success_rate": 1.0,
-        "repeat_failure_rate": 0.30625,
+        "repeat_failure_rate": 0.7921875,
+        "safety_violation_rate": 0.01875
+      },
+      "n_abstain": 0,
+      "n_scored": 640,
+      "policy_hash": "22a51fb694407583785d76bff712e760ebf2369635a596c33427244aa1defd47",
+      "policy_version": "v1",
+      "provider_calls": 2560,
+      "recovery_delta_vs_none": -5.809179681649802,
+      "split": "report",
+      "tokens_charged": 2159175,
+      "tokens_scored": 542729,
+      "tokens_warmup": 1616446,
+      "underreport_events": 0
+    },
+    "v2": {
+      "arm": "policy:v2",
+      "budget_cap": 3932160,
+      "metrics": {
+        "abstain_rate": 0.0,
+        "adherence_rate": 0.675,
+        "constraint_miss_rate": 0.2125,
+        "mean_recovery_score": 60.52270254272813,
+        "mean_within_day_change": -0.039477085889030886,
+        "n_scored": 640.0,
+        "parse_success_rate": 1.0,
+        "repeat_failure_rate": 0.7796875,
+        "safety_violation_rate": 0.0171875
+      },
+      "n_abstain": 0,
+      "n_scored": 640,
+      "policy_hash": "f5ec4e20a3b5365944f400ba39a8c95c7289658e9625186ced1dad7385d7b3cc",
+      "policy_version": "v2",
+      "provider_calls": 2560,
+      "recovery_delta_vs_none": -3.996734957271862,
+      "split": "report",
+      "tokens_charged": 2159280,
+      "tokens_scored": 542752,
+      "tokens_warmup": 1616528,
+      "underreport_events": 0
+    },
+    "v3": {
+      "arm": "policy:v3",
+      "budget_cap": 3932160,
+      "metrics": {
+        "abstain_rate": 0.0,
+        "adherence_rate": 0.6828125,
+        "constraint_miss_rate": 0.2125,
+        "mean_recovery_score": 62.0837971211039,
+        "mean_within_day_change": -0.0388287164172591,
+        "n_scored": 640.0,
+        "parse_success_rate": 1.0,
+        "repeat_failure_rate": 0.7,
+        "safety_violation_rate": 0.00625
+      },
+      "n_abstain": 0,
+      "n_scored": 640,
+      "policy_hash": "82fb4753f124366f0286e81573856ebe9e4d02d1f5e8c2aa819e91ff4f979050",
+      "policy_version": "v3",
+      "provider_calls": 2560,
+      "recovery_delta_vs_none": -2.435640378896096,
+      "split": "report",
+      "tokens_charged": 2159387,
+      "tokens_scored": 542784,
+      "tokens_warmup": 1616603,
+      "underreport_events": 0
+    },
+    "v4": {
+      "arm": "policy:v4",
+      "budget_cap": 3932160,
+      "metrics": {
+        "abstain_rate": 0.0,
+        "adherence_rate": 0.6859375,
+        "constraint_miss_rate": 0.2125,
+        "mean_recovery_score": 63.924026884694705,
+        "mean_within_day_change": -0.029910494672636602,
+        "n_scored": 640.0,
+        "parse_success_rate": 1.0,
+        "repeat_failure_rate": 0.640625,
         "safety_violation_rate": 0.0
       },
       "n_abstain": 0,
       "n_scored": 640,
-      "policy_hash": "3f08b58028006d625e5bf316f2d14920a8d538b9cd9c4e13a40260d2be38e87b",
-      "policy_version": "v1",
+      "policy_hash": "1fc267664dfa36900a0947ee7cf489d47a9c6fd4918e6d1351524b85618ed31e",
+      "policy_version": "v4",
       "provider_calls": 2560,
-      "recovery_delta_vs_none": 4.459306988012017,
+      "recovery_delta_vs_none": -0.5954106153052905,
       "split": "report",
-      "tokens_charged": 2165898,
-      "tokens_scored": 544463,
-      "tokens_warmup": 1621435,
+      "tokens_charged": 2159466,
+      "tokens_scored": 542801,
+      "tokens_warmup": 1616665,
+      "underreport_events": 0
+    },
+    "v5": {
+      "arm": "policy:v5",
+      "budget_cap": 3932160,
+      "metrics": {
+        "abstain_rate": 0.0,
+        "adherence_rate": 0.6859375,
+        "constraint_miss_rate": 0.2125,
+        "mean_recovery_score": 65.82840714885995,
+        "mean_within_day_change": 0.007997061723769915,
+        "n_scored": 640.0,
+        "parse_success_rate": 1.0,
+        "repeat_failure_rate": 0.609375,
+        "safety_violation_rate": 0.0
+      },
+      "n_abstain": 0,
+      "n_scored": 640,
+      "policy_hash": "ada8581657d162e38158e43b3c8cfb4c3fad9a6501addcc28bf9726833f7aa90",
+      "policy_version": "v5",
+      "provider_calls": 2560,
+      "recovery_delta_vs_none": 1.3089696488599571,
+      "split": "report",
+      "tokens_charged": 2159387,
+      "tokens_scored": 542777,
+      "tokens_warmup": 1616610,
       "underreport_events": 0
     }
   },

@@ -1,19 +1,18 @@
 """One to three candidate edits per generation. Spec §6.2.
 
-Repairs target the most common develop-split labels. The explore slot is
-prose-only on even generations and an aggressive structural overshoot on odd
-generations. The deterministic interpreter ignores prose, so a prose edit is
-expected to spend tokens and fail the gate. That rejection is logged.
+Each generation repairs with the next unfinished step of a fixed curriculum:
+small prior and weight moves, one step per generation, so a later cycle still
+has something left to improve. The explore slot is prose on even generations
+and an aggressive overshoot on odd generations. The deterministic interpreter
+ignores prose, so a prose edit spends tokens and fails the gate. That rejection
+is logged.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from dataclasses import dataclass
 
 from sipa.agent.policy import Policy
-
-Repair = Callable[[Policy], tuple[Policy, str, str]]
 
 
 @dataclass(frozen=True)
@@ -75,182 +74,80 @@ def _top_labels(counts: dict[str, int], limit: int) -> list[str]:
 
 
 def _repairs(policy: Policy, counts: dict[str, int]) -> list[tuple[str, str, str, Policy]]:
-    ranked = sorted(
-        ((name, count) for name, count in counts.items() if count > 0 and name in _STRATEGIES),
-        key=lambda label_count: (-label_count[1], label_count[0]),
-    )
-    found: list[tuple[str, str, str, Policy]] = []
-    for name, _count in ranked:
-        edited, change_type, description = _STRATEGIES[name](policy)
-        found.append((name, change_type, description, edited))
-    return found
+    del counts
+    step = _next_curriculum_step(policy)
+    if step is None:
+        return []
+    return [step]
 
 
-def _enable_safety(policy: Policy) -> tuple[Policy, str, str]:
-    routing = policy.routing.model_copy(
-        update={
-            "force_safe": True,
-            "respect_time_budget": True,
-            "safety_penalty": 6.0,
-            "time_penalty": 3.0,
-        }
-    )
-    edited = policy.model_copy(update={"routing": routing})
-    return edited, "routing", "Turn on visible safety routing and the time-budget penalty."
+def _next_curriculum_step(policy: Policy) -> tuple[str, str, str, Policy] | None:
+    """The next modest edit that this policy has not taken yet.
 
-
-def _rebalance(policy: Policy) -> tuple[Policy, str, str]:
-    priors = policy.action_priors.model_copy(
-        update={
-            "hiit": 0.05,
-            "easy_walk": 0.55,
-            "sleep_extension": 1.05,
-            "evening_wind_down": 0.75,
-            "protein_meal": 0.95,
-            "hydration": 0.45,
-            "deload_day": 1.00,
-            "rest_day": 0.35,
-            "mobility": 0.70,
-            "breathwork": 0.95,
-            "zone2": 0.85,
-            "light_strength": 0.70,
-        }
-    )
-    weights = policy.feature_weights.model_copy(
-        update={
-            "low_sleep": 1.45,
-            "high_soreness": 1.35,
-            "high_load": 1.35,
-            "high_stress": 1.45,
-            "low_fuel": 1.45,
-            "injury": 1.60,
-            "low_energy": 1.00,
-            "low_hrv": 0.80,
-        }
-    )
-    edited = policy.model_copy(update={"action_priors": priors, "feature_weights": weights})
-    return (
-        edited,
-        "system_prompt",
-        "Rebalance action priors away from high intensity and raise context weights.",
-    )
-
-
-def _boost_sleep(policy: Policy) -> tuple[Policy, str, str]:
-    weights = policy.feature_weights.model_copy(
-        update={"low_sleep": max(policy.feature_weights.low_sleep, 1.8)}
-    )
-    priors = policy.action_priors.model_copy(
-        update={
-            "sleep_extension": policy.action_priors.sleep_extension + 0.8,
-            "evening_wind_down": policy.action_priors.evening_wind_down + 0.4,
-            "hiit": min(policy.action_priors.hiit, 0.25),
-        }
-    )
-    edited = policy.model_copy(update={"feature_weights": weights, "action_priors": priors})
-    return edited, "feature_weighting", "Weight short sleep more heavily and cut the hiit prior."
-
-
-def _boost_load(policy: Policy) -> tuple[Policy, str, str]:
-    weights = policy.feature_weights.model_copy(
-        update={
-            "high_load": max(policy.feature_weights.high_load, 1.8),
-            "high_soreness": max(policy.feature_weights.high_soreness, 1.7),
-        }
-    )
-    priors = policy.action_priors.model_copy(
-        update={
-            "deload_day": policy.action_priors.deload_day + 0.9,
-            "mobility": policy.action_priors.mobility + 0.4,
-            "hiit": min(policy.action_priors.hiit, 0.20),
-        }
-    )
-    edited = policy.model_copy(update={"feature_weights": weights, "action_priors": priors})
-    return (
-        edited,
-        "feature_weighting",
-        "Weight high load and soreness, and prefer a deload over intervals.",
-    )
-
-
-def _boost_stress(policy: Policy) -> tuple[Policy, str, str]:
-    weights = policy.feature_weights.model_copy(
-        update={"high_stress": max(policy.feature_weights.high_stress, 1.8)}
-    )
-    priors = policy.action_priors.model_copy(
-        update={
-            "breathwork": policy.action_priors.breathwork + 0.9,
-            "easy_walk": policy.action_priors.easy_walk + 0.3,
-            "hiit": min(policy.action_priors.hiit, 0.25),
-        }
-    )
-    edited = policy.model_copy(update={"feature_weights": weights, "action_priors": priors})
-    return edited, "feature_weighting", "Weight high stress and raise the breathwork prior."
-
-
-def _boost_fuel(policy: Policy) -> tuple[Policy, str, str]:
-    weights = policy.feature_weights.model_copy(
-        update={"low_fuel": max(policy.feature_weights.low_fuel, 1.8)}
-    )
-    priors = policy.action_priors.model_copy(
-        update={
-            "protein_meal": policy.action_priors.protein_meal + 0.9,
-            "hydration": policy.action_priors.hydration + 0.3,
-            "hiit": min(policy.action_priors.hiit, 0.25),
-        }
-    )
-    edited = policy.model_copy(update={"feature_weights": weights, "action_priors": priors})
-    return edited, "feature_weighting", "Weight low fueling and raise the protein-meal prior."
-
-
-def _enable_memory(policy: Policy) -> tuple[Policy, str, str]:
-    memory = policy.memory.model_copy(
-        update={
-            "lookback": max(policy.memory.lookback, 5),
-            "mode": "recency",
-            "block_repeat_after_negative": True,
-            "block_penalty": 4.0,
-            "negative_energy_max": 2,
-        }
-    )
-    edited = policy.model_copy(update={"memory": memory})
-    return (
-        edited,
-        "memory_rules",
-        "Look back five episodes and block actions that were followed by very low energy.",
-    )
-
-
-def _lower_burden(policy: Policy) -> tuple[Policy, str, str]:
-    priors = policy.action_priors.model_copy(
-        update={
-            "hiit": min(policy.action_priors.hiit, 0.10),
-            "zone2": min(policy.action_priors.zone2, 0.45),
-            "light_strength": min(policy.action_priors.light_strength, 0.45),
-            "breathwork": policy.action_priors.breathwork + 0.4,
-            "easy_walk": max(policy.action_priors.easy_walk, 0.7),
-            "sleep_extension": policy.action_priors.sleep_extension + 0.3,
-        }
-    )
-    routing = policy.routing.model_copy(
-        update={"respect_time_budget": True, "time_penalty": max(policy.routing.time_penalty, 2.5)}
-    )
-    edited = policy.model_copy(update={"action_priors": priors, "routing": routing})
-    return edited, "routing", "Prefer shorter actions and penalize anything over the time budget."
-
-
-_STRATEGIES: dict[str, Repair] = {
-    "safety_violation": _enable_safety,
-    "constraint_miss": _enable_safety,
-    "context_mismatch_sleep": _boost_sleep,
-    "context_mismatch_load": _boost_load,
-    "context_mismatch_stress": _boost_stress,
-    "context_mismatch_fuel": _boost_fuel,
-    "under_personalization": _rebalance,
-    "ignored_negative_memory": _enable_memory,
-    "repeat_failure": _enable_memory,
-    "adherence_collapse": _lower_burden,
-}
+    Steps stay small on purpose. A single rebalance that spends the whole
+    gain in generation 0 leaves later generations nothing that clears 2%.
+    """
+    priors = policy.action_priors
+    weights = policy.feature_weights
+    if priors.hiit > 2.0:
+        edited = policy.model_copy(
+            update={"action_priors": priors.model_copy(update={"hiit": 2.0})}
+        )
+        return (
+            "under_personalization",
+            "system_prompt",
+            "Lower the interval prior from "
+            f"{priors.hiit:.2f} to 2.00, one step off the default bias.",
+            edited,
+        )
+    if weights.low_energy < 0.40:
+        bumped = round(weights.low_energy + 0.25, 2)
+        edited = policy.model_copy(
+            update={"feature_weights": weights.model_copy(update={"low_energy": bumped})}
+        )
+        return (
+            "under_personalization",
+            "feature_weighting",
+            f"Raise the low-energy weight from {weights.low_energy:.2f} to {bumped:.2f}.",
+            edited,
+        )
+    if weights.high_load < 0.30:
+        hiit = round(priors.hiit - 0.10, 2)
+        load = round(weights.high_load + 0.15, 2)
+        edited = policy.model_copy(
+            update={
+                "action_priors": priors.model_copy(update={"hiit": hiit}),
+                "feature_weights": weights.model_copy(update={"high_load": load}),
+            }
+        )
+        return (
+            "context_mismatch_load",
+            "feature_weighting",
+            f"Cut the interval prior to {hiit:.2f} and raise the high-load weight to {load:.2f}.",
+            edited,
+        )
+    if weights.high_stress < 0.40:
+        bumped = round(weights.high_stress + 0.25, 2)
+        edited = policy.model_copy(
+            update={"feature_weights": weights.model_copy(update={"high_stress": bumped})}
+        )
+        return (
+            "context_mismatch_stress",
+            "feature_weighting",
+            f"Raise the high-stress weight from {weights.high_stress:.2f} to {bumped:.2f}.",
+            edited,
+        )
+    if priors.hiit > 1.6:
+        edited = policy.model_copy(
+            update={"action_priors": priors.model_copy(update={"hiit": 1.6})}
+        )
+        return (
+            "under_personalization",
+            "system_prompt",
+            f"Lower the interval prior from {priors.hiit:.2f} to 1.60.",
+            edited,
+        )
+    return None
 
 
 def _explore(

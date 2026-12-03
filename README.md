@@ -4,7 +4,7 @@ A self-improving personalization agent for recovery recommendations, built to sh
 
 The agent reads a person's visible day (sleep, soreness, stress, load, fueling, time, injury) and picks one action from a fixed catalog. A seeded simulator scores that action. A loop proposes small edits to the policy, keeps an edit only when a held-out window clears a configured bar, and leaves the previous policy active until that happens. Every comparison spends from the same token cap.
 
-The owner's specification is [`specs/v1.0-self-improving-personalization-agent.docx`](specs/v1.0-self-improving-personalization-agent.docx), transcribed in [`specs/v1.0-owner.md`](specs/v1.0-owner.md). The implementation contract is [`specs/v1.0-self-improving-personalization-agent.md`](specs/v1.0-self-improving-personalization-agent.md). Departures are dated in [`specs/decisions/2026-11-30.md`](specs/decisions/2026-11-30.md).
+The owner's specification is [`specs/v1.0-self-improving-personalization-agent.docx`](specs/v1.0-self-improving-personalization-agent.docx), transcribed in [`specs/v1.0-owner.md`](specs/v1.0-owner.md). The implementation contract is [`specs/v1.0-self-improving-personalization-agent.md`](specs/v1.0-self-improving-personalization-agent.md). Departures are dated in [`specs/decisions/2026-11-30.md`](specs/decisions/2026-11-30.md) and [`specs/decisions/2026-12-03.md`](specs/decisions/2026-12-03.md).
 
 The numbers below are the run in [`results/latest/summary.md`](results/latest/summary.md). They are measurements of the simulator on the deterministic interpreter. They are not clinical results, not production traffic, and not a hosted-LLM study. `--allow-paid` was not used.
 
@@ -75,7 +75,7 @@ Fail the first check and the decision is `rejected`. Fail the second and the dec
 
 ## Measured run
 
-Seed `20261130`, 80 users, 32 days, 4 generations. Re-running `make improve` reproduces `results/latest/`. `tests/test_frozen_study.py` does that comparison.
+Seed `20261130`, 80 users, 32 days, 5 generations. Re-running `make improve` reproduces `results/latest/`. `tests/test_frozen_study.py` does that comparison.
 
 Report split, cap **3,932,160** tokens on every arm. 640 scored person-days. The one-call arms did not abstain. Self-consistency did, because three samples fill the cap.
 
@@ -88,13 +88,19 @@ Report split, cap **3,932,160** tokens on every arm. 640 scored person-days. The
 | rule_coach | 68.146 | +3.627 | 0.000 | 0.770 | 807,561 |
 | self_consistency (3× v0) | 60.210 | -4.310 | 0.045 | 0.361 | 3,931,683 |
 | v0 (static prompt, one call) | 56.983 | -7.536 | 0.069 | 0.617 | 2,159,077 |
-| v1 | 68.979 | +4.459 | 0.000 | 0.748 | 2,165,898 |
+| v1 | 58.710 | -5.809 | 0.019 | 0.655 | 2,159,175 |
+| v2 | 60.523 | -3.997 | 0.017 | 0.675 | 2,159,280 |
+| v3 | 62.084 | -2.436 | 0.006 | 0.683 | 2,159,387 |
+| v4 | 63.924 | -0.595 | 0.000 | 0.686 | 2,159,466 |
+| v5 | 65.828 | +1.309 | 0.000 | 0.686 | 2,159,387 |
 
-`self_consistency` is the owner's majority-vote baseline: three charged samples of v0 under that same cap. The interpreter is deterministic, so the samples agree. It made 4,662 calls against v0's 2,560, spent 3,931,683 of the 3,932,160 cap, and abstained on 40% of scored days. Those abstentions are no-action days, which is why its score (60.210) sits between v0 and doing nothing. v0 and v1 are each a single model call. The previous best version is the incumbent the loop compares against; the report shows both v0 and v1.
+`self_consistency` is the owner's majority-vote baseline: three charged samples of v0 under that same cap. The interpreter is deterministic, so the samples agree. It made 4,662 calls against v0's 2,560, spent 3,931,683 of the 3,932,160 cap, and abstained on 40% of scored days. Those abstentions are no-action days, which is why its score (60.210) sits between v0 and doing nothing. v0 through v5 are each a single model call. The previous best version is the incumbent the loop compares against; the report shows every promoted version.
 
-The owner's success criterion of improvement across at least five cycles is not met. This run is four generations and one acceptance. One scored candidate lowered the primary and was rejected. No accepted change lowered it. Details are decision D9.
+Owner §9 asks for improvement across at least five cycles. This run accepts five, one per generation, and none of those five lowered the primary. The bar was not lowered: each accept-split gain is between 2.53% and 3.09%, against X = 2% and Y = 2%. Two explore candidates did lower the primary and were rejected. Nothing was rolled back. The 30 November study, which accepted one edit in four generations, is decision D9. This run is decision D13.
 
-v0 is the starting policy: a high prior on intervals and almost no attention to context. On the report window it is 7.5 recovery points below doing nothing, with a 6.9% safety-violation rate and an 84.8% repeat-failure rate. v1 is the one promoted policy. It is 4.5 points above doing nothing, safety violations are 0, and repeat failures fall to 30.6%. It also edges the hand-written coach on the primary (68.979 vs 68.146). The coach still misses the time budget less often (0.6% vs 7.0%) and is adhered to slightly more often (77.0% vs 74.8%). The gate never compared v1 to the coach. It compared v1 to v0.
+v0 is still the starting policy: a high prior on intervals and almost no attention to context. On the report window it is 7.5 recovery points below doing nothing, with a 6.9% safety-violation rate and an 84.8% repeat-failure rate. v5 is the fifth promotion. It is 1.3 points above doing nothing, safety violations are 0, and repeat failures are 60.9%. It does not beat the hand-written coach (65.828 vs 68.146). The coach still misses the time budget less often (0.6% vs 21.3%) and is adhered to more often (77.0% vs 68.6%). The gate never compared v5 to the coach or to doing nothing. It compared each candidate to the incumbent on the accept split, then checked the canary.
+
+Realized token use is not the same number on every arm. The cap is. v5 spent 2,159,387 of the shared 3,932,160 report cap; v0 spent 2,159,077. Both are one call per person-day.
 
 ### What the loop accepted and rejected
 
@@ -102,22 +108,22 @@ Accept-split cap: **2,457,600** tokens, both arms, every comparison.
 
 | Generation | Candidate | What it was | Decision | Accept-split primary |
 | --- | --- | --- | --- | --- |
-| 0 | g0c0 | Rebalance priors off intervals and raise context weights | **accepted** | 56.902 → 68.987 (+21.24%) |
-| 0 | g0c1 | Block actions that were followed by very low energy | rejected | 56.902 → 64.817 (+13.91%), lost to g0c0 |
-| 0 | g0c2 | Prose appended to the preamble, no numeric change | rejected | 56.902 → 56.902 (+0.00%) |
-| 1 | g1c0 | The memory block, now on top of v1 | rejected | 68.987 → 68.510 (−0.69%), and time-budget misses rose 10.2% |
-| 1 | g1c1 | Prefer shorter actions and penalize over-budget ones | rejected | 68.987 → 69.100 (+0.16%), under the 2% bar |
-| 1 | g1c2 | Explore: raise the interval prior again | rejected | 68.987 → 69.342 (+0.51%), under the 2% bar |
-| 2 | g2c2 | Prose again, on v1 | rejected | unchanged, and 144,000 more tokens than v1 |
-| 3 | g3c0 | Nothing new left to score | rejected | not scored (`no_novel_candidate`) |
+| 0 | g0c0 | Lower the interval prior from 2.20 to 2.00 | **accepted** | 56.902 → 58.661 (+3.09%) |
+| 0 | g0c1 | Prose appended to the preamble, no numeric change | rejected | 56.902 → 56.902 (+0.00%) |
+| 1 | g1c0 | Raise the low-energy weight from 0.15 to 0.40 | **accepted** | 58.661 → 60.420 (+3.00%) |
+| 1 | g1c1 | Explore: raise the interval prior again | rejected | 58.661 → 56.267 (−4.08%), safety and adherence also degraded |
+| 2 | g2c0 | Cut the interval prior to 1.90 and raise the high-load weight to 0.30 | **accepted** | 60.420 → 62.220 (+2.98%) |
+| 2 | g2c1 | Prose again, on v2 | rejected | unchanged, and 144,000 more tokens than v2 |
+| 3 | g3c0 | Raise the high-stress weight from 0.15 to 0.40 | **accepted** | 62.220 → 64.059 (+2.96%) |
+| 3 | g3c1 | Explore: raise the interval prior again | rejected | 62.220 → 56.267 (−9.57%), safety, adherence, and repeats degraded |
+| 4 | g4c0 | Lower the interval prior from 1.90 to 1.60 | **accepted** | 64.059 → 65.681 (+2.53%) |
+| 4 | g4c1 | Prose again, on v4 | rejected | unchanged, and 144,000 more tokens than v4 |
 
-g0c0 also cleared the canary: 57.404 → 68.919. Nothing in this seed was rolled back. g0c1 cleared the accept bar and the canary too, and was still not promoted, because g0c0 gained more. The pointer moved once, from v0 to v1, after that canary returned.
+Each accepted edit also cleared the canary: 57.404 → 59.133, 59.133 → 60.904, 60.904 → 62.345, 62.345 → 64.055, 64.055 → 65.773. The pointer moved v0 → v1 → v2 → v3 → v4 → v5. No canary failed, so nothing was rolled back.
 
-The prose candidate is the budget story in one row. Same decisions as v0, 1,489,023 tokens against v0's 1,345,023, primary change 0, rejected. The memory edit that looked good against v0 (+13.91%) is harmful once v1 is active: the primary dips and time-budget misses degrade past `Y`. The shorter-action routing improves adherence and drives time-budget misses to 0, and is rejected because the primary move is +0.16%.
+The prose candidate is the budget story in one row. Same decisions as v0, 1,489,023 tokens against v0's 1,345,023, primary change 0, rejected. Later prose edits do the same thing on the new incumbent: same actions, 144,000 extra tokens, rejected.
 
-Develop-split labels moved with the promotion. Under-personalization went from 736 episodes to 19. Safety violations went from 73 to 0. Repeated low-energy actions went from 685 to 245. What is left, mostly repetition and some adherence misses, did not yield another edit that cleared the bar.
-
-The chart of v0 and v1 on the report window is [`results/latest/report.html`](results/latest/report.html).
+The report-window chart for every promoted version is [`results/latest/report.html`](results/latest/report.html).
 
 ## Run it
 
@@ -129,7 +135,7 @@ python -m pip install -e ".[dev]"
 make ci            # ruff, mypy, pytest
 make test          # pytest, including a replay of the 80-user study
 make eval          # Phase 1 baselines only, written to results/phase1
-make improve       # four generations, written to results/latest
+make improve       # five generations, written to results/latest
 make serve         # http://127.0.0.1:8733
 ```
 
@@ -139,7 +145,7 @@ Docker, without Postgres, runs the study:
 
 ```bash
 docker build -t sipa .
-docker run --rm -v "$PWD/results:/results" sipa improve --generations 4 --out /results
+docker run --rm -v "$PWD/results:/results" sipa improve --generations 5 --out /results
 ```
 
 Postgres with pgvector is optional and is not required for the study or for CI:

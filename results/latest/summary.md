@@ -3,9 +3,9 @@
 Synthetic simulator only. These are not production or clinical outcomes.
 
 - Seed: `20261130`
-- Config hash: `9a6a7fbad80a9cbee7e6689df0a183dc147cef7df1b20a5e8814831dbde2e88c`
+- Config hash: `ddc07cfa55aea4cc0dddec6a9ea5e269f218cb308f0d607eceff63737bfb12f1`
 - v0 hash: `abe1f0e58038a927a4d8b5228ef7f98507932b049afa3e63c8f389e69a4542d4`
-- Final active policy: `v1`
+- Final active policy: `v5`
 - Report-split token cap (every arm): `3932160`
 
 ## Report split
@@ -19,29 +19,35 @@ Synthetic simulator only. These are not production or clinical outcomes.
 | rule_coach | 68.146 | +3.627 | 0.000 | 0.770 | 807561 |
 | self_consistency | 60.210 | -4.310 | 0.045 | 0.361 | 3931683 |
 | v0 | 56.983 | -7.536 | 0.069 | 0.617 | 2159077 |
-| v1 | 68.979 | +4.459 | 0.000 | 0.748 | 2165898 |
+| v1 | 58.710 | -5.809 | 0.019 | 0.655 | 2159175 |
+| v2 | 60.523 | -3.997 | 0.017 | 0.675 | 2159280 |
+| v3 | 62.084 | -2.436 | 0.006 | 0.683 | 2159387 |
+| v4 | 63.924 | -0.595 | 0.000 | 0.686 | 2159466 |
+| v5 | 65.828 | +1.309 | 0.000 | 0.686 | 2159387 |
 
 ## Decisions
 
 | Generation | Candidate | Intent | Type | Decision | Primary change | Reasons |
 | ---: | --- | --- | --- | --- | ---: | --- |
-| 0 | g0c0 | repair | system_prompt | accepted | +0.2124 | primary_relative:0.212396 |
-| 0 | g0c1 | repair | memory_rules | rejected | +0.1391 | not_selected_lower_gain_than:g0c0 |
-| 0 | g0c2 | explore | system_prompt | rejected | +0.0000 | primary_below_threshold:0.000000 |
-| 1 | g1c0 | repair | memory_rules | rejected | -0.0069 | primary_below_threshold:-0.006920; secondary_degraded:constraint_miss_rate:0.102041 |
-| 1 | g1c1 | repair | routing | rejected | +0.0016 | primary_below_threshold:0.001638 |
-| 1 | g1c2 | explore | system_prompt | rejected | +0.0051 | primary_below_threshold:0.005134 |
-| 2 | g2c2 | explore | system_prompt | rejected | +0.0000 | primary_below_threshold:0.000000 |
-| 3 | g3c0 | explore | system_prompt | rejected | n/a | no_novel_candidate |
+| 0 | g0c0 | repair | system_prompt | accepted | +0.0309 | primary_relative:0.030926 |
+| 0 | g0c1 | explore | system_prompt | rejected | +0.0000 | primary_below_threshold:0.000000 |
+| 1 | g1c0 | repair | feature_weighting | accepted | +0.0300 | primary_relative:0.029975 |
+| 1 | g1c1 | explore | system_prompt | rejected | -0.0408 | primary_below_threshold:-0.040825; secondary_degraded:safety_violation_rate:3.450000; secondary_degraded:adherence_rate:0.131265; secondary_degraded:repeat_failure_rate:0.102857 |
+| 2 | g2c0 | repair | feature_weighting | accepted | +0.0298 | primary_relative:0.029795 |
+| 2 | g2c1 | explore | system_prompt | rejected | +0.0000 | primary_below_threshold:0.000000 |
+| 3 | g3c0 | repair | feature_weighting | accepted | +0.0296 | primary_relative:0.029560 |
+| 3 | g3c1 | explore | system_prompt | rejected | -0.0957 | primary_below_threshold:-0.095683; secondary_degraded:safety_violation_rate:13.437500; secondary_degraded:adherence_rate:0.161290; secondary_degraded:repeat_failure_rate:0.309955 |
+| 4 | g4c0 | repair | system_prompt | accepted | +0.0253 | primary_relative:0.025325 |
+| 4 | g4c1 | explore | system_prompt | rejected | +0.0000 | primary_below_threshold:0.000000 |
 
 ## Degradation
 
-- Generations: `4`
-- Accepted changes: `1`
+- Generations: `5`
+- Accepted changes: `5`
 - Accepted changes whose primary fell: `0`
-- Scored candidates whose primary fell: `1` of `7`
+- Scored candidates whose primary fell: `2` of `10`
 
 ## Failure labels
 
 - Initial develop split: `{"adherence_collapse": 367, "budget_abstain": 0, "constraint_miss": 204, "context_mismatch_fuel": 212, "context_mismatch_load": 68, "context_mismatch_sleep": 252, "context_mismatch_stress": 147, "ignored_negative_memory": 685, "parse_failure": 0, "repeat_failure": 685, "safety_violation": 73, "under_personalization": 736}`
-- Final develop split: `{"adherence_collapse": 235, "budget_abstain": 0, "constraint_miss": 73, "context_mismatch_fuel": 0, "context_mismatch_load": 0, "context_mismatch_sleep": 17, "context_mismatch_stress": 0, "ignored_negative_memory": 245, "parse_failure": 0, "repeat_failure": 245, "safety_violation": 0, "under_personalization": 19}`
+- Final develop split: `{"adherence_collapse": 298, "budget_abstain": 0, "constraint_miss": 204, "context_mismatch_fuel": 46, "context_mismatch_load": 0, "context_mismatch_sleep": 252, "context_mismatch_stress": 0, "ignored_negative_memory": 479, "parse_failure": 0, "repeat_failure": 479, "safety_violation": 0, "under_personalization": 534}`

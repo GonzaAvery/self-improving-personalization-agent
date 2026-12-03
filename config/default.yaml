@@ -21,7 +21,7 @@ acceptance:
     constraint_miss_rate: 0.01
     repeat_failure_rate: 0.01
     parse_success_rate: 0.05
-generations: 4
+generations: 5
 policy_path: policies/v0.yaml
 provider: deterministic
 openai_base_url: https://api.openai.com/v1
