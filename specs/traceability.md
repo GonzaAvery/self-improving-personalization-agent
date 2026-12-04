@@ -4,7 +4,7 @@ Owner specification: `specs/v1.0-self-improving-personalization-agent.docx` and 
 
 Implementation contract: `specs/v1.0-self-improving-personalization-agent.md`.
 
-Departures: `specs/decisions/2026-11-30.md`.
+Departures: `specs/decisions/2026-11-30.md` and `specs/decisions/2026-12-03.md`.
 
 | Spec | Module | Test |
 | --- | --- | --- |
@@ -21,6 +21,7 @@ Departures: `specs/decisions/2026-11-30.md`.
 | §6.4 Rollback | `sipa/improve/loop.py` | `test_failed_canary_does_not_become_the_selection` |
 | §8 Equal-budget contract | `sipa/eval/budget.py`, `sipa/eval/harness.py` | `tests/test_budget.py` |
 | §9 Providers | `sipa/llm/` | `test_hosted_provider_is_refused_without_allow_paid`, `test_prompt_is_the_control_surface` |
+| Owner §9 Five improving cycles | [`specs/decisions/2026-12-03.md`](decisions/2026-12-03.md) (D13) | not met |
 | §10 Held-out splits | `sipa/config.py`, `sipa/eval/splits.py` | `load_config` refuses a broken cut; the frozen study uses the default cut |
 | §7 CI and packaging | `Makefile`, `Dockerfile`, `docker-compose.yml`, `.github/workflows/ci.yml` | `make ci` |
 
