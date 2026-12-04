@@ -11,7 +11,13 @@ from __future__ import annotations
 import json
 
 from sipa.agent.decide import choose
-from sipa.agent.prompt import parse_context_block, parse_memory_block, parse_policy_block
+from sipa.agent.explore import ActionStat
+from sipa.agent.prompt import (
+    parse_context_block,
+    parse_history_stats,
+    parse_memory_block,
+    parse_policy_block,
+)
 from sipa.llm.provider import LLMResponse
 
 
@@ -25,6 +31,19 @@ class DeterministicProvider:
         memories = parse_memory_block(prompt)
         if policy is None or obs is None or memories is None:
             return LLMResponse(text="not-json")
-        choice = choose(policy, obs, memories)
+        parsed_stats = parse_history_stats(prompt)
+        stats = None
+        if parsed_stats is not None:
+            stats = {
+                action_id: ActionStat(
+                    n=int(round(entry["n"])),
+                    energy=entry["energy"],
+                    soreness=entry["soreness"],
+                    sleep=entry["sleep"],
+                    adhered=entry["adhered"],
+                )
+                for action_id, entry in parsed_stats.items()
+            }
+        choice = choose(policy, obs, memories, stats=stats)
         text = json.dumps({"action_id": choice.action_id, "rationale": choice.rationale})
         return LLMResponse(text=text)

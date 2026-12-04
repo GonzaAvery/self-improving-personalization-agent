@@ -18,6 +18,7 @@ from sipa.memory.store import MemoryRecord
 _POLICY_RE = re.compile(r"<policy-json>\n(.*?)\n</policy-json>", re.DOTALL)
 _CONTEXT_RE = re.compile(r"<context-json>\n(.*?)\n</context-json>", re.DOTALL)
 _MEMORY_RE = re.compile(r"<memory-json>\n(.*?)\n</memory-json>", re.DOTALL)
+_HISTORY_RE = re.compile(r"<history-json>\n(.*?)\n</history-json>", re.DOTALL)
 
 
 def visible_memories(memories: list[MemoryRecord]) -> list[dict[str, object]]:
@@ -49,30 +50,68 @@ def reject_hidden_fields(fragment: object, *, where: str) -> None:
         raise LatentLeakError(f"{where} contains latent type id {fragment}")
 
 
-def render_prompt(policy: Policy, obs: Observation, memories: list[MemoryRecord]) -> str:
+def history_payload(records: list[MemoryRecord]) -> dict[str, dict[str, float]]:
+    """Per-action means of visible proxies. No recovery score."""
+    from sipa.agent.explore import summarize
+
+    payload: dict[str, dict[str, float]] = {}
+    for action_id, stat in summarize(records).items():
+        payload[action_id] = {
+            "n": float(stat.n),
+            "energy": round(stat.energy, 3),
+            "soreness": round(stat.soreness, 3),
+            "sleep": round(stat.sleep, 3),
+            "adhered": round(stat.adhered, 3),
+        }
+    return payload
+
+
+def render_prompt(
+    policy: Policy,
+    obs: Observation,
+    memories: list[MemoryRecord],
+    history: list[MemoryRecord] | None = None,
+) -> str:
     policy_fields = policy.behavior_dict()
+    # Other people's preference rows do not change this decision. Keeping them
+    # out of the prompt is what leaves the call under the token allowance.
+    exploration = policy_fields.get("exploration")
+    if isinstance(exploration, dict):
+        person = exploration.get("person_action")
+        if isinstance(person, dict):
+            own = person.get(obs.user_id)
+            exploration["person_action"] = {} if own is None else {obs.user_id: own}
     context_fields = obs.as_dict()
     memory_fields = visible_memories(memories)
     reject_hidden_fields(policy_fields, where="policy")
     reject_hidden_fields(context_fields, where="context")
     reject_hidden_fields(memory_fields, where="memory")
-    return "\n".join(
-        [
-            policy.preamble.strip(),
-            'Return JSON only: {"action_id": "<id>", "rationale": "<one sentence>"}.',
-            "Catalog:",
-            catalog_lines(),
-            "<policy-json>",
-            json.dumps(policy_fields, sort_keys=True),
-            "</policy-json>",
-            "<context-json>",
-            json.dumps(context_fields, sort_keys=True),
-            "</context-json>",
-            "<memory-json>",
-            json.dumps(memory_fields, sort_keys=True),
-            "</memory-json>",
-        ]
-    )
+    lines = [
+        policy.preamble.strip(),
+        'Return JSON only: {"action_id": "<id>", "rationale": "<one sentence>"}.',
+        "Catalog:",
+        catalog_lines(),
+        "<policy-json>",
+        json.dumps(policy_fields, sort_keys=True),
+        "</policy-json>",
+        "<context-json>",
+        json.dumps(context_fields, sort_keys=True),
+        "</context-json>",
+        "<memory-json>",
+        json.dumps(memory_fields, sort_keys=True),
+        "</memory-json>",
+    ]
+    if history is not None and policy.exploration.uses_history():
+        summary = history_payload(history)
+        reject_hidden_fields(summary, where="history")
+        lines.extend(
+            [
+                "<history-json>",
+                json.dumps(summary, sort_keys=True),
+                "</history-json>",
+            ]
+        )
+    return "\n".join(lines)
 
 
 def extract_block(prompt: str, pattern: re.Pattern[str]) -> str | None:
@@ -159,6 +198,33 @@ def parse_memory_block(prompt: str) -> list[MemoryRecord] | None:
         except (KeyError, TypeError, ValueError):
             return None
     return records
+
+
+def parse_history_stats(prompt: str) -> dict[str, dict[str, float]] | None:
+    raw = extract_block(prompt, _HISTORY_RE)
+    if raw is None:
+        return None
+    try:
+        payload = json.loads(raw)
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(payload, dict):
+        return None
+    stats: dict[str, dict[str, float]] = {}
+    for action_id, entry in payload.items():
+        if not isinstance(action_id, str) or not isinstance(entry, dict):
+            return None
+        try:
+            stats[action_id] = {
+                "n": float(entry["n"]),
+                "energy": float(entry["energy"]),
+                "soreness": float(entry["soreness"]),
+                "sleep": float(entry["sleep"]),
+                "adhered": float(entry["adhered"]),
+            }
+        except (KeyError, TypeError, ValueError):
+            return None
+    return stats
 
 
 def parse_completion(text: str) -> tuple[str | None, bool]:

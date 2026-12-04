@@ -45,7 +45,7 @@ The pointer is one assignment after the canary returns.
 
 The canary uses `X` and `Y` as a non-regression test. It does not demand a second improvement.
 
-On seed `20261130` the canary did not roll anything back. The accepted policy's canary score moved from 57.404 to 68.919. The rollback branch is covered by `test_failed_canary_does_not_become_the_selection`.
+On seed `20261130` the canary did not roll anything back. The five accepted edits moved the canary score 56.394 → 58.588 → 60.542 → 62.173 → 64.228 → 67.699. The rollback branch is covered by `test_failed_canary_does_not_become_the_selection`.
 
 ## Do not re-score a policy already judged
 
@@ -65,7 +65,7 @@ The safety rules in `sipa/domain/safety.py` use visible fields. The metric and a
 
 `self_consistency` is three charged samples of v0 under the same cap as every other arm. On the deterministic interpreter the three samples agree, so the vote matches v0 until the cap runs out. The single-model baseline is the one-call agent. Domain references (no action, random, popular, rest, rule coach) are additional. Decision D5.
 
-The owner's success criterion of improvement across at least five cycles is not met. The committed run is four generations and one acceptance. Decision D9.
+The 30 November study did not meet the owner's five-cycle bar. That run is decision D9. The 4 December study does: five accepted cycles, and the final policy is ahead of that run's v1, of doing nothing, and of the coach on the report window. Decision D15. The gate was not lowered.
 
 Routing in this code is the safety and time-budget switch, not a choice between a cheap model and a strong model. Decision D6.
 

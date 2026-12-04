@@ -49,6 +49,40 @@ class MemoryRules(BaseModel):
     block_repeat_after_negative: bool = False
     block_penalty: float = 0.0
     negative_energy_max: int = 2
+    # Penalty on the single most recent action. Habituation makes an immediate
+    # repeat weaker; this is the policy's response. 0 leaves the choice alone.
+    repeat_last_penalty: float = Field(default=0.0, ge=0.0, le=6.0)
+
+
+class Exploration(BaseModel):
+    """Seeded, bounded exploration over safe in-budget actions.
+
+    The coin and the UCB tie-break are a pure function of `(seed, user_id, day)`.
+    `epsilon` and `max_explores` are the budget: at most `max_explores` days per
+    person can leave the greedy action, and never more than 20% of days in
+    expectation. Exploratory actions are executed and scored. There is no
+    unscored probe.
+    """
+
+    enabled: bool = False
+    epsilon: float = Field(default=0.0, ge=0.0, le=0.20)
+    ucb_c: float = Field(default=0.0, ge=0.0, le=1.5)
+    learning_rate: float = Field(default=0.0, ge=0.0, le=3.0)
+    seed: int = 20261130
+    max_explores: int = Field(default=4, ge=0, le=8)
+    offsets: dict[str, float] = Field(default_factory=dict)
+    person_action: dict[str, str] = Field(default_factory=dict)
+    person_bonus: float = Field(default=0.0, ge=0.0, le=2.0)
+
+    def uses_history(self) -> bool:
+        """Whether the prompt should carry the visible outcome summary."""
+        return (
+            self.enabled
+            or self.learning_rate > 0.0
+            or self.ucb_c > 0.0
+            or bool(self.offsets)
+            or bool(self.person_action)
+        )
 
 
 class Routing(BaseModel):
@@ -66,6 +100,7 @@ class Policy(BaseModel):
     action_priors: ActionPriors
     memory: MemoryRules
     routing: Routing
+    exploration: Exploration = Field(default_factory=Exploration)
     max_output_tokens: int = Field(default=80, ge=1, le=2000)
 
     def behavior_dict(self) -> dict[str, object]:

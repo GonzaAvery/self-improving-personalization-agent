@@ -5,7 +5,7 @@ from __future__ import annotations
 import random
 from dataclasses import dataclass
 
-from sipa.simulator.outcome import TYPE_IDS, Latent
+from sipa.simulator.outcome import TASTE_FAMILIES, TYPE_IDS, Latent, stream_rng
 
 # Probabilities sum to 1. Order is the draw order.
 TYPE_WEIGHTS: tuple[tuple[str, float], ...] = (
@@ -73,6 +73,7 @@ class User:
     goal: str
     setpoint: Latent
     latent0: Latent
+    taste_family: str
 
 
 def build_users(n_users: int, seed: int) -> list[User]:
@@ -84,6 +85,9 @@ def build_users(n_users: int, seed: int) -> list[User]:
     for index in range(n_users):
         latent_type = draw_type(rng)
         setpoint = SETPOINTS[latent_type].copy()
+        # Separate stream so taste does not reshuffle type, injury, or goal.
+        taste_draw = stream_rng(seed, index, 0, "taste").randrange(len(TASTE_FAMILIES))
+        taste_family = TASTE_FAMILIES[taste_draw]
         users.append(
             User(
                 id=f"u{index:04d}",
@@ -95,6 +99,7 @@ def build_users(n_users: int, seed: int) -> list[User]:
                 goal=rng.choice(GOALS[latent_type]),
                 setpoint=setpoint,
                 latent0=setpoint.copy(),
+                taste_family=taste_family,
             )
         )
     return users

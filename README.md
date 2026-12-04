@@ -4,7 +4,7 @@ A self-improving personalization agent for recovery recommendations, built to sh
 
 The agent reads a person's visible day (sleep, soreness, stress, load, fueling, time, injury) and picks one action from a fixed catalog. A seeded simulator scores that action. A loop proposes small edits to the policy, keeps an edit only when a held-out window clears a configured bar, and leaves the previous policy active until that happens. Every comparison spends from the same token cap.
 
-The owner's specification is [`specs/v1.0-self-improving-personalization-agent.docx`](specs/v1.0-self-improving-personalization-agent.docx), transcribed in [`specs/v1.0-owner.md`](specs/v1.0-owner.md). The implementation contract is [`specs/v1.0-self-improving-personalization-agent.md`](specs/v1.0-self-improving-personalization-agent.md). Departures are dated in [`specs/decisions/2026-11-30.md`](specs/decisions/2026-11-30.md).
+The owner's specification is [`specs/v1.0-self-improving-personalization-agent.docx`](specs/v1.0-self-improving-personalization-agent.docx), transcribed in [`specs/v1.0-owner.md`](specs/v1.0-owner.md). The implementation contract is [`specs/v1.0-self-improving-personalization-agent.md`](specs/v1.0-self-improving-personalization-agent.md). Departures are dated in [`specs/decisions/2026-11-30.md`](specs/decisions/2026-11-30.md) and [`specs/decisions/2026-12-04.md`](specs/decisions/2026-12-04.md).
 
 The numbers below are the run in [`results/latest/summary.md`](results/latest/summary.md). They are measurements of the simulator on the deterministic interpreter. They are not clinical results, not production traffic, and not a hosted-LLM study. `--allow-paid` was not used.
 
@@ -75,26 +75,32 @@ Fail the first check and the decision is `rejected`. Fail the second and the dec
 
 ## Measured run
 
-Seed `20261130`, 80 users, 32 days, 4 generations. Re-running `make improve` reproduces `results/latest/`. `tests/test_frozen_study.py` does that comparison.
+Seed `20261130`, 80 users, 32 days, 8 generations. Re-running `make improve` reproduces `results/latest/`. `tests/test_frozen_study.py` does that comparison.
 
 Report split, cap **3,932,160** tokens on every arm. 640 scored person-days. The one-call arms did not abstain. Self-consistency did, because three samples fill the cap.
 
 | Arm | Mean recovery | Delta vs none | Safety violations | Adherence | Tokens charged |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | no_recommendation | 64.519 | +0.000 | 0.000 | 0.000 | 787,536 |
-| random | 66.126 | +1.607 | 0.027 | 0.705 | 795,929 |
-| popular (`easy_walk`) | 66.853 | +2.333 | 0.000 | 0.686 | 791,856 |
-| always_rest | 66.261 | +1.742 | 0.000 | 0.772 | 796,976 |
-| rule_coach | 68.146 | +3.627 | 0.000 | 0.770 | 807,561 |
-| self_consistency (3× v0) | 60.210 | -4.310 | 0.045 | 0.361 | 3,931,683 |
-| v0 (static prompt, one call) | 56.983 | -7.536 | 0.069 | 0.617 | 2,159,077 |
-| v1 | 68.979 | +4.459 | 0.000 | 0.748 | 2,165,898 |
+| random | 65.813 | +1.294 | 0.027 | 0.686 | 795,929 |
+| popular (`easy_walk`) | 63.168 | -1.351 | 0.000 | 0.686 | 791,856 |
+| always_rest | 64.120 | -0.399 | 0.000 | 0.772 | 796,976 |
+| rule_coach | 65.580 | +1.061 | 0.000 | 0.758 | 808,013 |
+| self_consistency (3× v0) | 59.775 | -4.744 | 0.030 | 0.302 | 3,931,496 |
+| v0 (static prompt, one call) | 56.112 | -8.408 | 0.041 | 0.539 | 2,368,633 |
+| v1 | 58.043 | -6.476 | 0.023 | 0.564 | 2,368,827 |
+| v2 | 60.303 | -4.216 | 0.000 | 0.602 | 2,369,051 |
+| v3 | 61.986 | -2.534 | 0.000 | 0.656 | 2,369,163 |
+| v4 | 64.100 | -0.419 | 0.000 | 0.692 | 2,370,084 |
+| v5 | 67.516 | +2.997 | 0.000 | 0.717 | 2,371,975 |
 
-`self_consistency` is the owner's majority-vote baseline: three charged samples of v0 under that same cap. The interpreter is deterministic, so the samples agree. It made 4,662 calls against v0's 2,560, spent 3,931,683 of the 3,932,160 cap, and abstained on 40% of scored days. Those abstentions are no-action days, which is why its score (60.210) sits between v0 and doing nothing. v0 and v1 are each a single model call. The previous best version is the incumbent the loop compares against; the report shows both v0 and v1.
+`self_consistency` is the owner's majority-vote baseline: three charged samples of v0 under that same cap. The interpreter is deterministic, so the samples agree. It made 4,250 calls against v0's 2,560, spent 3,931,496 of the 3,932,160 cap, and abstained on 45% of scored days. Those abstentions are no-action days. v0 through v5 are each a single model call. The report shows every promoted version.
 
-The owner's success criterion of improvement across at least five cycles is not met. This run is four generations and one acceptance. One scored candidate lowered the primary and was rejected. No accepted change lowered it. Details are decision D9.
+Owner §9 asks for improvement across at least five cycles. This run accepts five, and none of those five lowered the primary. On the report window v5 is 67.516, above v1 (58.043), above doing nothing (64.519), and above the coach (65.580). The gate is still 2% / 2%. Decision D15. The 30 November study, which accepted one edit, is decision D9.
 
-v0 is the starting policy: a high prior on intervals and almost no attention to context. On the report window it is 7.5 recovery points below doing nothing, with a 6.9% safety-violation rate and an 84.8% repeat-failure rate. v1 is the one promoted policy. It is 4.5 points above doing nothing, safety violations are 0, and repeat failures fall to 30.6%. It also edges the hand-written coach on the primary (68.979 vs 68.146). The coach still misses the time budget less often (0.6% vs 7.0%) and is adhered to slightly more often (77.0% vs 74.8%). The gate never compared v1 to the coach. It compared v1 to v0.
+v0 still starts with a high prior on intervals and almost no attention to context. On the report window it is 8.4 recovery points below doing nothing, with a 4.1% safety-violation rate and an 84.7% repeat-failure rate. v5 is the fifth promotion. Safety violations are 0 and repeat failures are 31.7%. The coach still misses the time budget less often (1.1% vs 13.6%) and is adhered to more often (75.8% vs 71.7%). The gate never compared v5 to the coach. It compared each candidate to the incumbent.
+
+A one-shot rebalance of priors and weights, the edit the November loop accepted, scores 65.778 on this report window when scored with the same harness. It is not a candidate in this run. v5 is above it. Details are decision D15.
 
 ### What the loop accepted and rejected
 
@@ -102,22 +108,22 @@ Accept-split cap: **2,457,600** tokens, both arms, every comparison.
 
 | Generation | Candidate | What it was | Decision | Accept-split primary |
 | --- | --- | --- | --- | --- |
-| 0 | g0c0 | Rebalance priors off intervals and raise context weights | **accepted** | 56.902 → 68.987 (+21.24%) |
-| 0 | g0c1 | Block actions that were followed by very low energy | rejected | 56.902 → 64.817 (+13.91%), lost to g0c0 |
-| 0 | g0c2 | Prose appended to the preamble, no numeric change | rejected | 56.902 → 56.902 (+0.00%) |
-| 1 | g1c0 | The memory block, now on top of v1 | rejected | 68.987 → 68.510 (−0.69%), and time-budget misses rose 10.2% |
-| 1 | g1c1 | Prefer shorter actions and penalize over-budget ones | rejected | 68.987 → 69.100 (+0.16%), under the 2% bar |
-| 1 | g1c2 | Explore: raise the interval prior again | rejected | 68.987 → 69.342 (+0.51%), under the 2% bar |
-| 2 | g2c2 | Prose again, on v1 | rejected | unchanged, and 144,000 more tokens than v1 |
-| 3 | g3c0 | Nothing new left to score | rejected | not scored (`no_novel_candidate`) |
+| 0 | g0c0 | Lower the hiit prior by 0.20 | **accepted** | 55.373 → 57.641 (+4.10%) |
+| 0 | g0c1 | Turn on safety routing and the time-budget penalty | rejected | 55.373 → 56.840 (+2.65%), lost to g0c0 |
+| 0 | g0c2 | Prose appended to the preamble | rejected | unchanged |
+| 1 | g1c0 | Lower the hiit prior by another 0.20 | **accepted** | 57.641 → 60.201 (+4.44%) |
+| 1 | g1c2 | Raise high-intensity priors again | rejected | 57.641 → 52.949 (−8.14%) |
+| 2 | g2c0 | Lower the hiit prior by another 0.20 | **accepted** | 60.201 → 61.926 (+2.86%) |
+| 3 | g3c0 | Raise every context weight by 0.50 | **accepted** | 61.926 → 64.227 (+3.72%) |
+| 4 | g4c0 | Penalize an immediate repeat by 1.5 | **accepted** | 64.227 → 67.544 (+5.16%) |
+| 5 | g5c0 | Develop-split preferences, with exploration left on | rejected | 67.544 → 67.594 (+0.01%), and repeat failures rose 3.8% |
+| 7 | g7c0 | Nothing new left to score | rejected | not scored (`no_novel_candidate`) |
 
-g0c0 also cleared the canary: 57.404 → 68.919. Nothing in this seed was rolled back. g0c1 cleared the accept bar and the canary too, and was still not promoted, because g0c0 gained more. The pointer moved once, from v0 to v1, after that canary returned.
+Each accepted edit also cleared the canary: 56.394 → 58.588, 58.588 → 60.542, 60.542 → 62.173, 62.173 → 64.228, 64.228 → 67.699. The pointer moved v0 → v1 → v2 → v3 → v4 → v5. Nothing was rolled back.
 
-The prose candidate is the budget story in one row. Same decisions as v0, 1,489,023 tokens against v0's 1,345,023, primary change 0, rejected. The memory edit that looked good against v0 (+13.91%) is harmful once v1 is active: the primary dips and time-budget misses degrade past `Y`. The shorter-action routing improves adherence and drives time-budget misses to 0, and is rejected because the primary move is +0.16%.
+The preference edit is the exploration story. It writes the action each person adhered to with the highest visible energy on the develop split, and it leaves epsilon at 0.08 with a cap of 4 exploratory days per person. Those days are real recommendations. The primary move was +0.01%, under the 2% bar, and repeat failures degraded past `Y`, so the gate rejected it. The policy did not get a free explore pass on the accept split.
 
-Develop-split labels moved with the promotion. Under-personalization went from 736 episodes to 19. Safety violations went from 73 to 0. Repeated low-energy actions went from 685 to 245. What is left, mostly repetition and some adherence misses, did not yield another edit that cleared the bar.
-
-The chart of v0 and v1 on the report window is [`results/latest/report.html`](results/latest/report.html).
+The chart of the promoted versions on the report window is [`results/latest/report.html`](results/latest/report.html).
 
 ## Run it
 
@@ -129,7 +135,7 @@ python -m pip install -e ".[dev]"
 make ci            # ruff, mypy, pytest
 make test          # pytest, including a replay of the 80-user study
 make eval          # Phase 1 baselines only, written to results/phase1
-make improve       # four generations, written to results/latest
+make improve       # configured generations, written to results/latest
 make serve         # http://127.0.0.1:8733
 ```
 
@@ -139,7 +145,7 @@ Docker, without Postgres, runs the study:
 
 ```bash
 docker build -t sipa .
-docker run --rm -v "$PWD/results:/results" sipa improve --generations 4 --out /results
+docker run --rm -v "$PWD/results:/results" sipa improve --out /results
 ```
 
 Postgres with pgvector is optional and is not required for the study or for CI:

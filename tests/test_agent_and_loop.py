@@ -37,6 +37,62 @@ def _metrics(score: float, *, safety: float = 0.0, adherence: float = 0.8) -> di
     }
 
 
+def test_exploration_is_deterministic_and_stays_safe() -> None:
+    from sipa.agent.explore import explore_today
+    from sipa.agent.policy import Exploration
+    from sipa.domain.safety import is_constraint_miss, is_safety_violation
+
+    policy = load_policy(repo_root() / "policies" / "v0.yaml")
+    exploring = policy.model_copy(
+        update={
+            "exploration": Exploration(
+                enabled=True,
+                epsilon=0.20,
+                ucb_c=0.35,
+                learning_rate=1.0,
+                seed=20261130,
+                max_explores=4,
+            )
+        }
+    )
+    base = mild_observation()
+    fields = base.as_dict()
+    fields.update({"injury": True, "soreness": 9.0, "load_ratio": 1.6, "time_budget_min": 20})
+    injured = base.__class__(**fields)
+    explore_day = next(
+        day
+        for day in range(40)
+        if explore_today(
+            seed=20261130,
+            user_id=injured.user_id,
+            day=day,
+            epsilon=0.20,
+            max_explores=4,
+        )
+    )
+    obs = injured.__class__(**{**injured.as_dict(), "day": explore_day})
+    first = choose(exploring, obs, [])
+    assert first.action_id == choose(exploring, obs, []).action_id
+    assert first.action_id != choose(policy, obs, []).action_id
+    assert is_safety_violation(obs, first.action_id) is False
+    assert is_constraint_miss(obs, first.action_id) is False
+    late = injured.__class__(**{**injured.as_dict(), "day": 40})
+    assert choose(exploring, late, []).action_id == choose(policy, late, []).action_id
+
+
+def test_v0_proposal_shaves_the_dominant_prior() -> None:
+    policy = load_policy(repo_root() / "policies" / "v0.yaml")
+    candidates = propose(
+        policy,
+        {"under_personalization": 10, "repeat_failure": 8, "safety_violation": 1},
+        generation=1,
+    )
+    repairs = [candidate for candidate in candidates if candidate.intent == "repair"]
+    assert repairs
+    assert repairs[0].policy.action_priors.hiit == pytest.approx(2.0)
+    assert repairs[0].policy.action_priors.hiit > 1.0
+
+
 def test_v0_mild_day_selects_hiit() -> None:
     policy = load_policy(repo_root() / "policies" / "v0.yaml")
     assert choose(policy, mild_observation(), []).action_id == "hiit"

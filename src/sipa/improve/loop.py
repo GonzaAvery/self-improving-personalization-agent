@@ -122,7 +122,7 @@ def run_improvement(
         counts = attribute(views)
         if initial_counts is None:
             initial_counts = dict(counts)
-        candidates = propose(active, counts, generation=generation)
+        candidates = propose(active, counts, generation=generation, views=views)
         novel = [
             candidate for candidate in candidates if candidate.policy.content_hash() not in tried
         ]
@@ -349,6 +349,9 @@ def _episode_view(episode: object) -> AttributionView:
         load_ratio=episode.load_ratio,
         protein_adherence=episode.protein_adherence,
         injury=episode.injury,
+        energy_next=episode.energy_next,
+        soreness_next=episode.soreness_next,
+        sleep_hours_next=episode.sleep_hours_next,
     )
 
 

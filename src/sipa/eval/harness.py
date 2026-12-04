@@ -27,6 +27,10 @@ from sipa.simulator.world import World
 
 StoreFactory = Callable[[], MemoryStore]
 BaselineChoose = Callable[[Observation, list[MemoryRecord]], str | None]
+Act = Callable[
+    [Observation, list[MemoryRecord], list[MemoryRecord], BudgetLedger],
+    tuple[str | None, bool, bool],
+]
 
 
 @dataclass
@@ -97,9 +101,15 @@ def evaluate_policy(
     def act(
         obs: Observation,
         memories: list[MemoryRecord],
+        history: list[MemoryRecord],
         ledger: BudgetLedger,
     ) -> tuple[str | None, bool, bool]:
-        prompt = render_prompt(policy, obs, memories)
+        prompt = render_prompt(
+            policy,
+            obs,
+            memories,
+            history if policy.exploration.uses_history() else None,
+        )
         _reject_latent_types(prompt)
         parsed_votes: list[str | None] = []
         saw_garbage = False
@@ -162,8 +172,10 @@ def evaluate_baseline(
     def act(
         obs: Observation,
         memories: list[MemoryRecord],
+        history: list[MemoryRecord],
         ledger: BudgetLedger,
     ) -> tuple[str | None, bool, bool]:
+        del history
         proposed = choose(obs, memories)
         input_text, output_text = render_transcript(name, obs, memories, proposed)
         _reject_latent_types(input_text)
@@ -202,10 +214,7 @@ def _rollout(
     policy_hash: str,
     lookback: int,
     mode: str,
-    act: Callable[
-        [Observation, list[MemoryRecord], BudgetLedger],
-        tuple[str | None, bool, bool],
-    ],
+    act: Act,
     store_factory: StoreFactory | None,
 ) -> ArmScore:
     if cap <= 0:
@@ -216,6 +225,9 @@ def _rollout(
     users = sorted(world.users, key=lambda user: user.id)
     latents = {user.id: user.latent0.copy() for user in users}
     history: dict[str, list[tuple[int, str, int]]] = {user.id: [] for user in users}
+    previous_action: dict[str, str | None] = {user.id: None for user in users}
+    previous_adhered: dict[str, bool | None] = {user.id: None for user in users}
+    consecutive: dict[str, int] = {user.id: 0 for user in users}
     records: list[ScoredEpisode] = []
     tokens_warmup = 0
     tokens_scored = 0
@@ -240,10 +252,22 @@ def _rollout(
                 before_day=day,
                 mode=mode,
             )
+            full_history = store.recall(
+                user.id,
+                recall_query(obs),
+                k=10_000,
+                before_day=day,
+                mode="recency",
+            )
             before = ledger.charged
-            action_id, parsed, abstained = act(obs, memories, ledger)
+            action_id, parsed, abstained = act(obs, memories, full_history, ledger)
             spent = ledger.charged - before
             applied = action_id if parsed and not abstained else None
+            streak = (
+                consecutive[user.id]
+                if applied is not None and applied == previous_action[user.id]
+                else 0
+            )
             new_latent, outcome = step(
                 latent=latent,
                 setpoint=user.setpoint,
@@ -253,8 +277,18 @@ def _rollout(
                 seed=world.seed,
                 user_index=user.index,
                 day=day,
+                taste_family=user.taste_family,
+                previous_action_id=previous_action[user.id],
+                previous_adhered=previous_adhered[user.id],
+                consecutive_same=streak,
             )
             latents[user.id] = new_latent
+            if applied is not None and applied == previous_action[user.id]:
+                consecutive[user.id] += 1
+            else:
+                consecutive[user.id] = 1 if applied is not None else 0
+            previous_action[user.id] = applied
+            previous_adhered[user.id] = outcome.adhered if applied is not None else None
             repeat = is_repeat_failure(applied, history=history[user.id], day=day)
             if applied is not None:
                 history[user.id].append((day, applied, outcome.energy_next))
@@ -294,6 +328,9 @@ def _rollout(
                         load_ratio=obs.load_ratio,
                         protein_adherence=obs.protein_adherence,
                         injury=obs.injury,
+                        energy_next=outcome.energy_next,
+                        soreness_next=outcome.soreness_next,
+                        sleep_hours_next=outcome.sleep_hours_next,
                     )
                 )
                 tokens_scored += spent

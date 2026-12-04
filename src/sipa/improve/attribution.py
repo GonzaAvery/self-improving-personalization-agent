@@ -44,6 +44,9 @@ class AttributionView:
     load_ratio: float
     protein_adherence: float
     injury: bool
+    energy_next: int = 0
+    soreness_next: float = 0.0
+    sleep_hours_next: float = 0.0
 
 
 def attribute(views: list[AttributionView]) -> dict[str, int]:
