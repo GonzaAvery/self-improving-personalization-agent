@@ -1,1 +1,1 @@
-"""Static report and a small local viewer. Spec §7."""
+"""Static report, the local viewer, and the GitHub Pages site. Spec §7."""

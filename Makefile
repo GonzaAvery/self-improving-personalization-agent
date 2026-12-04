@@ -1,4 +1,4 @@
-.PHONY: install test lint typecheck eval improve report serve probe ci
+.PHONY: install test lint typecheck eval improve report serve probe dashboard ci
 
 PYTHON ?= python3
 
@@ -27,6 +27,9 @@ improve:
 
 report:
 	$(PYTHON) -m sipa report --in results/latest
+
+dashboard:
+	PYTHONPATH=src $(PYTHON) -m sipa.dashboard.site --in results/latest --out site
 
 serve:
 	$(PYTHON) -m sipa serve --in results/latest --port 8733
