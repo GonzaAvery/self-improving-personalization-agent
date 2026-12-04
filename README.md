@@ -4,7 +4,7 @@ A self-improving personalization agent for recovery recommendations, built to sh
 
 The agent reads a person's visible day (sleep, soreness, stress, load, fueling, time, injury) and picks one action from a fixed catalog. A seeded simulator scores that action. A loop proposes small edits to the policy, keeps an edit only when a held-out window clears a configured bar, and leaves the previous policy active until that happens. Every comparison spends from the same token cap.
 
-The owner's specification is [`specs/v1.0-self-improving-personalization-agent.docx`](specs/v1.0-self-improving-personalization-agent.docx), transcribed in [`specs/v1.0-owner.md`](specs/v1.0-owner.md). The implementation contract is [`specs/v1.0-self-improving-personalization-agent.md`](specs/v1.0-self-improving-personalization-agent.md). Departures are dated in [`specs/decisions/2026-11-30.md`](specs/decisions/2026-11-30.md).
+The owner's specification is [`specs/v1.0-self-improving-personalization-agent.docx`](specs/v1.0-self-improving-personalization-agent.docx), transcribed in [`specs/v1.0-owner.md`](specs/v1.0-owner.md). The implementation contract is [`specs/v1.0-self-improving-personalization-agent.md`](specs/v1.0-self-improving-personalization-agent.md). Departures are dated in [`specs/decisions/`](specs/decisions/).
 
 The numbers below are the run in [`results/latest/summary.md`](results/latest/summary.md). They are measurements of the simulator on the deterministic interpreter. They are not clinical results, not production traffic, and not a hosted-LLM study. `--allow-paid` was not used.
 
@@ -119,6 +119,12 @@ Develop-split labels moved with the promotion. Under-personalization went from 7
 
 The chart of v0 and v1 on the report window is [`results/latest/report.html`](results/latest/report.html).
 
+## Dashboard
+
+The same committed run is published as a static page: [metrics dashboard](https://gonzaavery.github.io/self-improving-personalization-agent/). `make dashboard` reads `results/latest/metrics.json` and writes `site/`. A push to `main` builds that folder in GitHub Actions and deploys it to GitHub Pages. In the repository settings, Pages has to use GitHub Actions as the source before that deploy can succeed. The page states that owner §9 is not met, and links [decision D9](specs/decisions/2026-11-30.md). Decision [D14](specs/decisions/2026-12-04.md) records the publication.
+
+![Report-window recovery, adherence, time-budget misses, and the note that owner §9 is not met](docs/dashboard.png)
+
 ## Run it
 
 ```bash
@@ -130,6 +136,7 @@ make ci            # ruff, mypy, pytest
 make test          # pytest, including a replay of the 80-user study
 make eval          # Phase 1 baselines only, written to results/phase1
 make improve       # four generations, written to results/latest
+make dashboard     # static site from results/latest, written to site/
 make serve         # http://127.0.0.1:8733
 ```
 
@@ -156,7 +163,7 @@ The check inserts two vectors and asks `<=>` for the nearest one.
 ```
 specs/v1.0-self-improving-personalization-agent.docx owner's v1.0 specification
 specs/v1.0-owner.md                                  transcription of that document
-specs/decisions/2026-11-30.md                        dated departures
+specs/decisions/                                     dated departures
 specs/v1.0-self-improving-personalization-agent.md   implementation contract
 specs/traceability.md                                spec → module → test
 policies/v0.yaml                                     starting policy
@@ -167,9 +174,11 @@ src/sipa/llm/                                        accountant and providers
 src/sipa/memory/                                     in-process, SQLite, pgvector
 src/sipa/eval/                                       cap, harness, baselines, gate
 src/sipa/improve/                                    labels, proposer, loop
+src/sipa/dashboard/site.py                           static metrics page
 src/sipa/study.py                                    Phase 1 then Phase 2
+.github/workflows/pages.yml                          GitHub Pages deploy
 results/latest/                                      the run this README quotes
-docs/                                                decisions, budget, simulator
+docs/                                                decisions, budget, simulator, dashboard
 ```
 
 ## License
