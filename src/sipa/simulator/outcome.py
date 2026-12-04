@@ -12,6 +12,20 @@ Daily update (rate = 0.5):
 with scale = 1 when the user adheres, 0.15 when they do not, and 0 when the
 arm recommends nothing. The adherence coin is drawn from (seed, user, day)
 and does not depend on the action id, so arms share common random numbers.
+
+Four further effects sit on that update. The constants are round and are not
+fit to the acceptance bar.
+
+- Helpful impulse components habituate. The n-th consecutive day of the same
+  action keeps ``0.55 ** n`` of each helpful component. Harmful components
+  do not habituate: a second interval still costs fatigue.
+- Two consecutive days at intensity 2 or more add fatigue and soreness on top
+  of the action impulse.
+- A skipped recommendation lowers the next hard ask's adherence probability.
+- Each person has a hidden taste family, drawn from ``(seed, user, "taste")``.
+  A matching action shifts stress and fitness a little; a non-matching training
+  action keeps less of its fitness impulse and adds stress. Taste is not an
+  observation field.
 """
 
 from __future__ import annotations
@@ -34,6 +48,36 @@ TYPE_IDS: tuple[str, ...] = (
 
 MIX_RATE = 0.5
 PARTIAL_ADHERENCE_SCALE = 0.15
+
+# Helpful components of a repeated action. 0.55 ** consecutive_same.
+HELP_REPEAT_DECAY = 0.55
+# Harmful components do not shrink when the same action is repeated.
+HARM_REPEAT_DECAY = 1.0
+INTENSE_STACK_FATIGUE = 0.18
+INTENSE_STACK_SORENESS = 0.35
+SKIP_HARD_ADHERENCE = 0.18
+TASTE_FAMILIES: tuple[str, ...] = ("aerobic", "strength", "restorative", "calm")
+TASTE_MATCH_STRESS = -0.06
+TASTE_MATCH_FITNESS = 0.05
+TASTE_MISS_STRESS = 0.04
+TASTE_FITNESS_KEEP = 0.55
+
+# Sign of a helpful impulse on each latent component.
+_HELPFUL_SIGN: dict[str, float] = {
+    "sleep_debt": -1.0,
+    "fuel": 1.0,
+    "fatigue": -1.0,
+    "stress": -1.0,
+    "soreness": -1.0,
+    "fitness": 1.0,
+}
+_TASTE_ACTIONS: dict[str, frozenset[str]] = {
+    "aerobic": frozenset({"easy_walk", "zone2"}),
+    "strength": frozenset({"light_strength"}),
+    "restorative": frozenset({"deload_day", "rest_day", "mobility"}),
+    "calm": frozenset({"breathwork", "evening_wind_down"}),
+}
+_TRAINING_FAMILIES = frozenset({"aerobic", "strength", "intensity"})
 
 
 @dataclass
@@ -237,6 +281,32 @@ def observe_from_latent(
     )
 
 
+def taste_match(action_id: str, taste_family: str | None) -> bool | None:
+    """True on a match, False on a training miss, None for deficit repairs or no taste."""
+    if taste_family is None or action_id not in ACTIONS:
+        return None
+    matched = _TASTE_ACTIONS.get(taste_family, frozenset())
+    if action_id in matched:
+        return True
+    if ACTIONS[action_id].family in _TRAINING_FAMILIES:
+        return False
+    return None
+
+
+def _apply_scaled_impulse(
+    state: Latent,
+    action_id: str,
+    scale: float,
+    *,
+    help_keep: float,
+    harm_keep: float,
+) -> None:
+    for field, delta in IMPULSES[action_id].items():
+        helpful = delta * _HELPFUL_SIGN[field] > 0.0
+        keep = help_keep if helpful else harm_keep
+        setattr(state, field, getattr(state, field) + scale * keep * delta)
+
+
 def step(
     *,
     latent: Latent,
@@ -247,8 +317,16 @@ def step(
     seed: int,
     user_index: int,
     day: int,
+    taste_family: str | None = None,
+    previous_action_id: str | None = None,
+    previous_adhered: bool | None = None,
+    consecutive_same: int = 0,
 ) -> tuple[Latent, DayOutcome]:
-    """Advance one day. `action_id is None` is the no-recommendation transition."""
+    """Advance one day. `action_id is None` is the no-recommendation transition.
+
+    `consecutive_same` is how many immediately previous days already used this
+    action. Zero means the action is fresh.
+    """
     start = recovery_score(latent)
     advanced = mix_toward(latent, setpoint)
     adhered = False
@@ -257,9 +335,36 @@ def step(
             raise KeyError(action_id)
         coin = stream_rng(seed, user_index, day, "adhere").random()
         probability = adherence_probability(adherence_trait, obs, action_id)
+        if (
+            previous_action_id is not None
+            and previous_adhered is False
+            and ACTIONS[action_id].intensity >= 2
+        ):
+            probability -= SKIP_HARD_ADHERENCE
+        probability = min(0.97, max(0.05, probability))
         adhered = coin < probability
         scale = 1.0 if adhered else PARTIAL_ADHERENCE_SCALE
-        apply_impulse(advanced, action_id, scale)
+        repeats = max(0, consecutive_same)
+        help_keep = HELP_REPEAT_DECAY**repeats
+        harm_keep = HARM_REPEAT_DECAY**repeats
+        _apply_scaled_impulse(advanced, action_id, scale, help_keep=help_keep, harm_keep=harm_keep)
+        match = taste_match(action_id, taste_family)
+        if match is True:
+            advanced.stress += scale * help_keep * TASTE_MATCH_STRESS
+            advanced.fitness += scale * help_keep * TASTE_MATCH_FITNESS
+        elif match is False:
+            fitness_delta = IMPULSES[action_id].get("fitness", 0.0)
+            if fitness_delta > 0.0:
+                advanced.fitness -= scale * help_keep * fitness_delta * (1.0 - TASTE_FITNESS_KEEP)
+            advanced.stress += scale * TASTE_MISS_STRESS
+        if (
+            previous_action_id is not None
+            and previous_action_id in ACTIONS
+            and ACTIONS[previous_action_id].intensity >= 2
+            and ACTIONS[action_id].intensity >= 2
+        ):
+            advanced.fatigue += scale * INTENSE_STACK_FATIGUE
+            advanced.soreness += scale * INTENSE_STACK_SORENESS
     _clamp_latent(advanced)
     end = recovery_score(advanced)
     outcome = DayOutcome(

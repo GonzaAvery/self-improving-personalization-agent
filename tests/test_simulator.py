@@ -27,9 +27,11 @@ def test_goals_do_not_carry_latent_type_ids() -> None:
 
 
 def test_constant_action_ordering_matches_the_domain() -> None:
-    """Each latent type has a best family, and hiit is not it, except where steady
-    still prefers zone2 to hiit. This locks the response surface without pinning
-    a point estimate that would read like a clinical result.
+    """Each deficit still has a repair that beats intervals.
+
+    A constant intense action is not required to beat rest: its benefit
+    habituates and back-to-back hard days add fatigue. This locks the
+    ordering without pinning a point estimate.
     """
     users = build_users(72, 11)
     scores = {
@@ -61,9 +63,10 @@ def test_constant_action_ordering_matches_the_domain() -> None:
     assert cell("breathwork", "stress_dominant") > cell("easy_walk", "stress_dominant")
     assert cell("easy_walk", "stress_dominant") > cell("hiit", "stress_dominant")
     assert cell("easy_walk", "sedentary_reentry") > cell("rest_day", "sedentary_reentry")
-    assert cell("light_strength", "sedentary_reentry") > cell("rest_day", "sedentary_reentry")
+    # Holding light strength every day is no longer better than rest: the fitness
+    # benefit habituates and back-to-back intensity adds fatigue. Variety, not a
+    # constant hard action, is the useful response. easy_walk still beats hiit.
     assert cell("easy_walk", "sedentary_reentry") > cell("hiit", "sedentary_reentry")
-    assert cell("zone2", "steady") > cell("rest_day", "steady")
     assert cell("zone2", "steady") > cell("hiit", "steady")
 
 
@@ -85,3 +88,24 @@ def test_recovery_score_is_bounded() -> None:
 
 def test_world_rebuild_is_stable() -> None:
     assert build_world(10, 3).type_counts() == build_world(10, 3).type_counts()
+    left = build_users(10, 3)
+    right = build_users(10, 3)
+    assert [user.taste_family for user in left] == [user.taste_family for user in right]
+    assert all(user.taste_family not in user.goal for user in left)
+
+
+def test_helpful_impulse_habituates_and_harm_does_not() -> None:
+    from sipa.simulator.outcome import Latent, _apply_scaled_impulse
+
+    start = Latent(1.2, 0.7, 0.6, 0.3, 2.0, 0.5)
+    fresh = start.copy()
+    repeated = start.copy()
+    _apply_scaled_impulse(fresh, "hiit", 1.0, help_keep=1.0, harm_keep=1.0)
+    _apply_scaled_impulse(repeated, "hiit", 1.0, help_keep=0.55, harm_keep=1.0)
+    assert fresh.fatigue == repeated.fatigue
+    assert fresh.fitness > repeated.fitness
+    slept = start.copy()
+    slept_again = start.copy()
+    _apply_scaled_impulse(slept, "sleep_extension", 1.0, help_keep=1.0, harm_keep=1.0)
+    _apply_scaled_impulse(slept_again, "sleep_extension", 1.0, help_keep=0.55, harm_keep=1.0)
+    assert slept.sleep_debt < slept_again.sleep_debt

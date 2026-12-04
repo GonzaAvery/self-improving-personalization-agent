@@ -44,6 +44,9 @@ class ScoredEpisode:
     load_ratio: float
     protein_adherence: float
     injury: bool
+    energy_next: int = 0
+    soreness_next: float = 0.0
+    sleep_hours_next: float = 0.0
 
     @property
     def episode_id(self) -> str:

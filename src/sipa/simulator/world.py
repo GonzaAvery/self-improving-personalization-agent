@@ -39,6 +39,36 @@ def _observe(user: User, latent: Latent, seed: int, day: int) -> Observation:
     )
 
 
+def _advance(
+    user: User,
+    latent: Latent,
+    *,
+    seed: int,
+    day: int,
+    action_id: str | None,
+    previous_action_id: str | None,
+    previous_adhered: bool | None,
+    consecutive_same: int,
+) -> tuple[Latent, float, bool]:
+    obs = _observe(user, latent, seed, day)
+    streak = consecutive_same if action_id is not None and action_id == previous_action_id else 0
+    advanced, outcome = step(
+        latent=latent,
+        setpoint=user.setpoint,
+        action_id=action_id,
+        obs=obs,
+        adherence_trait=user.adherence_trait,
+        seed=seed,
+        user_index=user.index,
+        day=day,
+        taste_family=user.taste_family,
+        previous_action_id=previous_action_id,
+        previous_adhered=previous_adhered,
+        consecutive_same=streak,
+    )
+    return advanced, outcome.end_score, outcome.adhered
+
+
 def constant_action_scores(
     users: list[User],
     *,
@@ -49,25 +79,34 @@ def constant_action_scores(
     """Mean end-of-day score by latent type, holding one action fixed.
 
     Used by the probe and by the ordering tests. Not used by the agent.
+    Repeats pass the habituation and stack state the harness uses.
     """
     totals: dict[str, float] = {}
     counts: dict[str, int] = {}
     for user in users:
         latent = user.latent0.copy()
+        previous: str | None = None
+        previous_adhered: bool | None = None
+        consecutive = 0
         for day in range(days):
-            obs = _observe(user, latent, seed, day)
-            latent, outcome = step(
-                latent=latent,
-                setpoint=user.setpoint,
-                action_id=action_id,
-                obs=obs,
-                adherence_trait=user.adherence_trait,
+            latent, end_score, adhered = _advance(
+                user,
+                latent,
                 seed=seed,
-                user_index=user.index,
                 day=day,
+                action_id=action_id,
+                previous_action_id=previous,
+                previous_adhered=previous_adhered,
+                consecutive_same=consecutive,
             )
-            totals[user.latent_type] = totals.get(user.latent_type, 0.0) + outcome.end_score
+            totals[user.latent_type] = totals.get(user.latent_type, 0.0) + end_score
             counts[user.latent_type] = counts.get(user.latent_type, 0) + 1
+            if action_id is not None and action_id == previous:
+                consecutive += 1
+            else:
+                consecutive = 1 if action_id is not None else 0
+            previous = action_id
+            previous_adhered = adhered if action_id is not None else None
     return {name: totals[name] / counts[name] for name in totals}
 
 
@@ -83,21 +122,29 @@ def clip_fraction(
     total = 0
     for user in users:
         latent = user.latent0.copy()
+        previous: str | None = None
+        previous_adhered: bool | None = None
+        consecutive = 0
         for day in range(days):
-            obs = _observe(user, latent, seed, day)
-            latent, outcome = step(
-                latent=latent,
-                setpoint=user.setpoint,
-                action_id=action_id,
-                obs=obs,
-                adherence_trait=user.adherence_trait,
+            latent, end_score, adhered = _advance(
+                user,
+                latent,
                 seed=seed,
-                user_index=user.index,
                 day=day,
+                action_id=action_id,
+                previous_action_id=previous,
+                previous_adhered=previous_adhered,
+                consecutive_same=consecutive,
             )
             total += 1
-            if outcome.end_score <= 0.0 or outcome.end_score >= 100.0:
+            if end_score <= 0.0 or end_score >= 100.0:
                 hits += 1
+            if action_id is not None and action_id == previous:
+                consecutive += 1
+            else:
+                consecutive = 1 if action_id is not None else 0
+            previous = action_id
+            previous_adhered = adhered if action_id is not None else None
     if total == 0:
         return 0.0
     return hits / total

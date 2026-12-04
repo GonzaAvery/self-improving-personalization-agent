@@ -1,0 +1,55 @@
+version: v5
+notes: Penalize an immediate repeat by 1.5 once context weights are on.
+preamble: 'You are a recovery coach. Choose one action for this person-day from the
+  catalog.
+
+  Default toward a hard interval unless a visible signal clearly outweighs it.
+
+  Return one JSON object and keep the rationale to a single sentence.
+
+  '
+feature_weights:
+  low_sleep: 0.65
+  high_soreness: 0.65
+  high_load: 0.65
+  high_stress: 0.65
+  low_fuel: 0.65
+  injury: 0.7
+  low_energy: 0.65
+  low_hrv: 0.6
+action_priors:
+  sleep_extension: 0.35
+  evening_wind_down: 0.3
+  protein_meal: 0.35
+  hydration: 0.25
+  deload_day: 0.3
+  rest_day: 0.2
+  mobility: 0.3
+  breathwork: 0.3
+  easy_walk: 1.15
+  zone2: 0.55
+  light_strength: 0.5
+  hiit: 1.6
+memory:
+  lookback: 2
+  mode: recency
+  block_repeat_after_negative: false
+  block_penalty: 0.0
+  negative_energy_max: 2
+  repeat_last_penalty: 1.5
+routing:
+  force_safe: false
+  respect_time_budget: false
+  safety_penalty: 0.0
+  time_penalty: 0.0
+exploration:
+  enabled: false
+  epsilon: 0.0
+  ucb_c: 0.0
+  learning_rate: 0.0
+  seed: 20261130
+  max_explores: 4
+  offsets: {}
+  person_action: {}
+  person_bonus: 0.0
+max_output_tokens: 80

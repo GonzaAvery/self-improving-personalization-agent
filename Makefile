@@ -23,7 +23,7 @@ eval:
 	$(PYTHON) -m sipa eval --out results/phase1
 
 improve:
-	$(PYTHON) -m sipa improve --generations 4 --out results/latest
+	$(PYTHON) -m sipa improve --out results/latest
 
 report:
 	$(PYTHON) -m sipa report --in results/latest
